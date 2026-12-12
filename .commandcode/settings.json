@@ -32,7 +32,8 @@
       "Shell(node -e \"import('lucide-react').then(m => { const want=['Wifi','WifiOff','Receipt','Users','History','Settings','X','ChevronDown','Database','CircleUser','ScrollText']; console.log(m.default?.version ?? ''); for (const n of want) console.log(n, typeof m[n]); })\")",
       "Shell(node -e import('lucide-react').then(m => { for (const n of ['CircleAlert','AlertCircle','ChevronDown','X']) console.log(n, typeof m[n]); }))",
       "Shell(CSS=$(ls dist/assets/index-*.css); for c in 'shadow-retro-card' 'shadow-retro-control' 'bg-retro-blue' 'bg-retro-green' 'border-t-\\[3px\\]' 'max-h-\\[90svh\\]' 'last:border-r-0' 'active:translate-x-\\[2px\\]'; do printf '%-32s ' \"$c\"; grep -c -- \"$c\" \"$CSS\" || true; done; echo '--- distinct colors in built css ---'; grep -oE '#[0-9a-fA-F]{3,8}' \"$CSS\" | sort -u)",
-      "Shell(CSS=$(ls dist/assets/index-*.css); for c in '90svh' 'border-t-\\\\\\[3px\\\\\\]' 'max-h-\\\\\\[90svh\\\\\\]' 'last\\\\:border-r-0' 'active\\\\:translate-x-\\\\\\[2px\\\\\\]' 'disabled\\\\:shadow-none'; do printf '%-36s ' \"$c\"; grep -o \"$c\" \"$CSS\" | head -1 || echo MISSING; done; echo '--- context for stray colors ---'; grep -oE '.{80}(#9ca3af|#93c5fd80).{80}' \"$CSS\")"
+      "Shell(CSS=$(ls dist/assets/index-*.css); for c in '90svh' 'border-t-\\\\\\[3px\\\\\\]' 'max-h-\\\\\\[90svh\\\\\\]' 'last\\\\:border-r-0' 'active\\\\:translate-x-\\\\\\[2px\\\\\\]' 'disabled\\\\:shadow-none'; do printf '%-36s ' \"$c\"; grep -o \"$c\" \"$CSS\" | head -1 || echo MISSING; done; echo '--- context for stray colors ---'; grep -oE '.{80}(#9ca3af|#93c5fd80).{80}' \"$CSS\")",
+      "Shell(node /tmp/commandcode-1000/-home-shinsix6-Projects-Small-Project-wifi-management-app/8e91b7c9-0d00-4e01-9f59-9df891cf160d/scratchpad/recap-check.ts)"
     ],
     "deny": [],
     "defaultMode": "default"

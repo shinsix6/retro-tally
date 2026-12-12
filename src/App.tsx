@@ -17,7 +17,9 @@ function App() {
       onTabChange={setActiveTab}
       kosName={settings?.kos_name ?? 'Kos Wi-Fi'}
     >
-      {activeTab === 'tagihan' ? <CurrentBillPage /> : null}
+      {activeTab === 'tagihan' ? (
+        <CurrentBillPage onOpenSettings={() => setActiveTab('pengaturan')} />
+      ) : null}
       {activeTab === 'penghuni' ? <MembersPage /> : null}
       {activeTab === 'riwayat' ? <HistoryPage /> : null}
       {activeTab === 'pengaturan' ? <SettingsPage /> : null}

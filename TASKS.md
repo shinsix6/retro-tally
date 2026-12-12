@@ -70,14 +70,14 @@
 ---
 
 ## Phase 6: WhatsApp Templates, CSV Export & JSON Backup/Restore
-- [ ] **6.1** Implement `src/services/whatsappService.ts`:
+- [x] **6.1** Implement `src/services/whatsappService.ts`:
   - `buildMemberReminderLink(record, period, settings)` generating `https://wa.me/...` URL.
   - `buildGroupRecapText(period, records, settings)` for clipboard copy with visual toast confirmation.
-- [ ] **6.2** Implement `src/services/exportService.ts`:
+- [x] **6.2** Implement `src/services/exportService.ts`:
   - `exportPeriodToCsv(period, records)` with UTF-8 BOM download.
   - `exportFullBackupJson()` updating `last_backup_at` in `settings`.
   - `importFullBackupJson(file)` with schema validation and atomic DB restore.
-- [ ] **6.3** Wire CSV export, JSON backup/restore buttons in `Pengaturan`, and automatic post-period backup reminder banner on `Tagihan`.
+- [x] **6.3** Wire CSV export, JSON backup/restore buttons in `Pengaturan`, and automatic post-period backup reminder banner on `Tagihan`.
 
 ---
 

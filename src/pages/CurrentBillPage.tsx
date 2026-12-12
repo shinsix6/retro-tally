@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Copy, Download, Plus } from 'lucide-react'
 import { RetroBadge } from '../components/ui/RetroBadge.tsx'
 import { RetroButton } from '../components/ui/RetroButton.tsx'
 import { RetroCard } from '../components/ui/RetroCard.tsx'
@@ -16,6 +16,7 @@ import {
   getCurrentPeriodKey,
   getNextPeriodKey,
 } from '../services/periodKey.ts'
+import { buildGroupRecapText } from '../services/whatsappService.ts'
 import type { BillingPeriod, Member, PaymentRecord } from '../types/models.ts'
 
 type FilterKey = 'all' | 'unpaid' | 'paid'
@@ -36,7 +37,31 @@ function isSettled(record: PaymentRecord): boolean {
   return record.status === 'paid' || record.status === 'exempt'
 }
 
-export function CurrentBillPage() {
+function latestActivityTimestamp(
+  period: BillingPeriod,
+  records: PaymentRecord[],
+): number {
+  const closedAt = period.closed_at ? Date.parse(period.closed_at) : NaN
+  if (Number.isFinite(closedAt)) {
+    return closedAt
+  }
+
+  const createdAt = Date.parse(period.created_at)
+  let latest = Number.isFinite(createdAt) ? createdAt : 0
+  for (const record of records) {
+    const updatedAt = Date.parse(record.updated_at)
+    if (Number.isFinite(updatedAt) && updatedAt > latest) {
+      latest = updatedAt
+    }
+  }
+  return latest
+}
+
+export interface CurrentBillPageProps {
+  onOpenSettings?: () => void
+}
+
+export function CurrentBillPage({ onOpenSettings }: CurrentBillPageProps) {
   const periods = useBillingPeriods()
   const members = useMembers()
   const settings = useSettings()
@@ -45,6 +70,7 @@ export function CurrentBillPage() {
   const [filter, setFilter] = useState<FilterKey>('all')
   const [creatorOpen, setCreatorOpen] = useState(false)
   const [activeRecord, setActiveRecord] = useState<PaymentRecord | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
 
   const periodList = periods ?? EMPTY_PERIODS
   const memberList = members ?? []
@@ -112,6 +138,51 @@ export function CurrentBillPage() {
   const activeMember = activeRecord
     ? (memberById.get(activeRecord.member_id) ?? null)
     : null
+
+  const periodComplete =
+    selectedPeriod != null &&
+    (selectedPeriod.status === 'closed' ||
+      (records.length > 0 && outstanding === 0))
+
+  const parsedLastBackup = settings?.last_backup_at
+    ? Date.parse(settings.last_backup_at)
+    : NaN
+  const lastBackupAt = Number.isFinite(parsedLastBackup)
+    ? parsedLastBackup
+    : 0
+  const showBackupReminder =
+    selectedPeriod != null &&
+    settings != null &&
+    periodComplete &&
+    latestActivityTimestamp(selectedPeriod, records) > lastBackupAt
+
+  function showToast(message: string) {
+    setToast(message)
+    window.setTimeout(() => setToast(null), 2500)
+  }
+
+  async function handleCopyRecap() {
+    if (!selectedPeriod || !settings) {
+      return
+    }
+    if (!navigator.clipboard) {
+      showToast('Clipboard tidak tersedia di perangkat ini.')
+      return
+    }
+
+    const recap = buildGroupRecapText(
+      selectedPeriod,
+      records,
+      settings,
+      memberList,
+    )
+    try {
+      await navigator.clipboard.writeText(recap)
+      showToast('Rekap grup berhasil disalin.')
+    } catch {
+      showToast('Gagal menyalin rekap grup.')
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -201,7 +272,48 @@ export function CurrentBillPage() {
                 </p>
               </div>
             </div>
+
+            <RetroButton
+              variant="secondary"
+              fullWidth
+              className="mt-3"
+              onClick={handleCopyRecap}
+              disabled={records.length === 0}
+            >
+              <Copy size={16} strokeWidth={2} aria-hidden="true" />
+              Salin Rekap Grup
+            </RetroButton>
           </RetroCard>
+
+          {showBackupReminder && selectedPeriod ? (
+            <RetroCard className="p-4">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-xs font-extrabold uppercase tracking-wide">
+                  Periode Selesai
+                </p>
+                <RetroBadge variant="deposit">BACKUP</RetroBadge>
+              </div>
+              <p className="mt-2 text-sm font-bold">
+                Jangan lupa backup data.
+              </p>
+              <p className="mt-1 text-xs font-medium">
+                Periode {formatPeriodLabel(selectedPeriod.period_key)} sudah
+                selesai. Simpan salinan JSON agar deposit dan riwayat tetap
+                aman.
+              </p>
+              {onOpenSettings ? (
+                <RetroButton
+                  variant="secondary"
+                  fullWidth
+                  className="mt-3"
+                  onClick={onOpenSettings}
+                >
+                  <Download size={16} strokeWidth={2} aria-hidden="true" />
+                  Buka Pengaturan Backup
+                </RetroButton>
+              ) : null}
+            </RetroCard>
+          ) : null}
 
           <div className="grid grid-cols-3 gap-2">
             {FILTERS.map((option) => {
@@ -275,6 +387,15 @@ export function CurrentBillPage() {
           record={activeRecord}
           member={activeMember}
         />
+      ) : null}
+
+      {toast ? (
+        <div
+          role="status"
+          className="fixed inset-x-4 bottom-24 z-50 mx-auto max-w-md border-2 border-retro-black bg-retro-green px-4 py-3 text-sm font-bold text-retro-black shadow-retro-card"
+        >
+          {toast}
+        </div>
       ) : null}
     </div>
   )

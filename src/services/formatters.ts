@@ -46,6 +46,26 @@ export function formatPeriodLabel(periodKey: string): string {
 }
 
 /**
+ * Formats an ISO timestamp as a readable Bahasa Indonesia date and time, or
+ * `Belum pernah` when the value is empty or invalid.
+ */
+export function formatDateTime(value: string | null): string {
+  if (!value) {
+    return 'Belum pernah'
+  }
+
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) {
+    return 'Belum pernah'
+  }
+
+  return new Intl.DateTimeFormat('id-ID', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+  }).format(date)
+}
+
+/**
  * Normalizes an Indonesian phone number to the `628xxx` international format
  * used by `wa.me`, accepting inputs such as `0812-3456-789` or `+62 812 3456 789`.
  */
