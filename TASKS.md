@@ -82,9 +82,9 @@
 ---
 
 ## Phase 7: Offline Verification & Edge-Case QA
-- [ ] **7.1** Audit all components to confirm zero unapproved hex colors, zero colored borders, and consistent `2px solid #211951` styling.
-- [ ] **7.2** Test full user journey in Chrome DevTools Mobile Viewport (`375x812`) with **Network: Offline** enabled after initial load.
-- [ ] **7.3** Verify edge cases:
+- [x] **7.1** Audit all components to confirm zero unapproved hex colors, zero colored borders, and consistent `2px solid #211951` styling.
+- [x] **7.2** Test full user journey in Chrome DevTools Mobile Viewport (`375x812`) with **Network: Offline** enabled after initial load.
+- [x] **7.3** Verify edge cases:
   - Member with `credit_balance >= base_amount` auto-marks `LUNAS` on new period creation.
   - Editing a payment from `Rp50.000` (deposit) back to `Rp27.000` (exact) accurately deducts `Rp23.000` from `member.credit_balance`.
   - JSON backup -> clear IndexedDB -> JSON restore recovers all members, periods, deposits, and settings intact.

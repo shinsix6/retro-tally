@@ -2,8 +2,8 @@
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
-    // Locked 4-color retro palette. Replacing the default palette makes any
-    // off-palette utility (bg-gray-*, text-red-*, ...) fail to compile.
+    // Locked 4-color retro palette. Replacing the default palette keeps every
+    // off-palette utility (bg-gray-*, text-red-*, ...) out of the bundle.
     colors: {
       transparent: 'transparent',
       current: 'currentColor',
@@ -11,13 +11,20 @@ export default {
       'retro-blue': 'var(--retro-blue)',
       'retro-green': 'var(--retro-green)',
       'retro-white': 'var(--retro-white)',
+      // Preflight resolves its Firefox placeholder reset from colors.gray.400.
+      // Pointing it at ink keeps that reset on-palette; no gray utilities are
+      // emitted unless explicitly used.
+      gray: { 400: 'var(--retro-black)' },
     },
     ringColor: {
-      DEFAULT: 'var(--retro-blue)',
+      DEFAULT: '#836FFF',
       'retro-black': 'var(--retro-black)',
       'retro-blue': 'var(--retro-blue)',
       'retro-green': 'var(--retro-green)',
       'retro-white': 'var(--retro-white)',
+    },
+    ringOpacity: {
+      DEFAULT: '1',
     },
     ringOffsetColor: {
       DEFAULT: 'var(--retro-white)',
