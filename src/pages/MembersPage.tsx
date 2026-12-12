@@ -122,6 +122,7 @@ export function MembersPage() {
 
       {formOpen ? (
         <MemberFormSheet
+          key={editingMember?.id ?? 'new-member'}
           open
           onClose={closeForm}
           member={editingMember}

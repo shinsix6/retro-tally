@@ -22,11 +22,14 @@ export function MemberFormSheet({
   const [roomNumber, setRoomNumber] = useState(member?.room_number ?? '')
   const [phone, setPhone] = useState(member?.phone ?? '')
   const [isActive, setIsActive] = useState(member?.is_active ?? true)
-  const [isSaving, setIsSaving] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function handleSave() {
-    setIsSaving(true)
+    if (isSubmitting) {
+      return
+    }
+    setIsSubmitting(true)
     setError(null)
     try {
       if (member?.id != null) {
@@ -50,7 +53,7 @@ export function MemberFormSheet({
         cause instanceof Error ? cause.message : t('memberForm.error'),
       )
     } finally {
-      setIsSaving(false)
+      setIsSubmitting(false)
     }
   }
 
@@ -59,9 +62,9 @@ export function MemberFormSheet({
       variant="primary"
       fullWidth
       onClick={handleSave}
-      disabled={isSaving}
+      disabled={isSubmitting}
     >
-      {isSaving ? t('common.saving') : t('memberForm.save')}
+      {isSubmitting ? t('common.saving') : t('memberForm.save')}
     </RetroButton>
   )
 

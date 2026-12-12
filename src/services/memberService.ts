@@ -39,43 +39,39 @@ export async function addMember(input: AddMemberInput): Promise<Member> {
     created_at: new Date().toISOString(),
   }
 
-  return db.transaction('rw', db.members, async () => {
-    const id = await db.members.add(member)
-    return { ...member, id }
-  })
+  const id = await db.members.add(member)
+  return { ...member, id }
 }
 
 export async function updateMember(
   memberId: number,
   input: UpdateMemberInput,
 ): Promise<Member> {
-  return db.transaction('rw', db.members, async () => {
-    const member = await db.members.get(memberId)
-    if (!member) {
-      throw new Error('Penghuni tidak ditemukan.')
-    }
+  const member = await db.members.get(memberId)
+  if (!member) {
+    throw new Error('Penghuni tidak ditemukan.')
+  }
 
-    const patch: Partial<Member> = {}
-    if (input.name !== undefined) {
-      const name = input.name.trim()
-      if (!name) {
-        throw new Error('Nama penghuni wajib diisi.')
-      }
-      patch.name = name
+  const patch: Partial<Member> = {}
+  if (input.name !== undefined) {
+    const name = input.name.trim()
+    if (!name) {
+      throw new Error('Nama penghuni wajib diisi.')
     }
-    if (input.room_number !== undefined) {
-      patch.room_number = input.room_number.trim()
-    }
-    if (input.phone !== undefined) {
-      patch.phone = normalizeIndoPhone(input.phone)
-    }
-    if (input.is_active !== undefined) {
-      patch.is_active = input.is_active
-    }
+    patch.name = name
+  }
+  if (input.room_number !== undefined) {
+    patch.room_number = input.room_number.trim()
+  }
+  if (input.phone !== undefined) {
+    patch.phone = normalizeIndoPhone(input.phone)
+  }
+  if (input.is_active !== undefined) {
+    patch.is_active = input.is_active
+  }
 
-    await db.members.update(memberId, patch)
-    return { ...member, ...patch }
-  })
+  await db.members.update(memberId, patch)
+  return { ...member, ...patch }
 }
 
 export async function toggleMemberActive(memberId: number): Promise<Member> {
