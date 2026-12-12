@@ -48,23 +48,23 @@
 ---
 
 ## Phase 5: Core Screens & Interactive Flows
-- [ ] **5.1** **Tagihan Screen (`src/pages/CurrentBillPage.tsx`):**
+- [x] **5.1** **Tagihan Screen (`src/pages/CurrentBillPage.tsx`):**
   - Period switcher dropdown + `"Buat Tagihan Bulan Baru"` modal/sheet.
   - Summary KPI card: Total Tagihan ISP, Terkumpul, Sisa Belum Bayar, and Surplus Pembulatan (`tabular-nums`).
   - Filter pills (`Semua`, `Belum Bayar`, `Lunas`) using solid `#836FFF` / `#F0F3FF` toggle styling.
   - Member payment list (`MemberPaymentRow.tsx`) with 1-tap **`Bayar Pas`** button (`#15F5BA`), **`WA`** reminder button (`#836FFF`), and tap-row trigger for the payment bottom sheet.
-- [ ] **5.2** **Payment Bottom Sheet (`src/components/features/PaymentBottomSheet.tsx`):**
+- [x] **5.2** **Payment Bottom Sheet (`src/components/features/PaymentBottomSheet.tsx`):**
   - Quick denomination chips (e.g., exact amount, nearest `Rp5.000`, `Rp50.000`, `Rp100.000`).
   - Live overpayment/underpayment calculator preview.
   - Radio toggle when overpayment `> 0`: **"Simpan jadi deposit bulan depan"** vs **"Kembalian sudah dikasih"**.
   - Payment method selector (`Transfer`, `Cash`, `QRIS`), notes field, and `"Reset Status"` action.
-- [ ] **5.3** **Penghuni Screen (`src/pages/MembersPage.tsx`):**
+- [x] **5.3** **Penghuni Screen (`src/pages/MembersPage.tsx`):**
   - Add/Edit resident drawer (Name, Room Number, WhatsApp Number, Active toggle).
   - Display active `credit_balance` badge in solid `#836FFF` for members with deposit credit.
-- [ ] **5.4** **Riwayat Screen (`src/pages/HistoryPage.tsx`):**
+- [x] **5.4** **Riwayat Screen (`src/pages/HistoryPage.tsx`):**
   - Chronological list of past `billing_periods` showing collected totals, `LUNAS`/`BERJALAN` status, and cumulative rounding surplus.
   - Tap any past period to inspect its read-only/editable payment records.
-- [ ] **5.5** **Pengaturan Screen (`src/pages/SettingsPage.tsx`):**
+- [x] **5.5** **Pengaturan Screen (`src/pages/SettingsPage.tsx`):**
   - Form for `kos_name`, `default_bill`, `rounding_step` (`100` / `500` / `1000`), and `payment_account` text.
 
 ---
