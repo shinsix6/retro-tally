@@ -24,16 +24,16 @@
 ---
 
 ## Phase 3: Domain Services (Billing, Deposit & Rollback Engine)
-- [ ] **3.1** Implement currency & date formatting helpers in `src/services/formatters.ts` (`formatRupiah`, `formatPeriodLabel`, `normalizeIndoPhone`).
-- [ ] **3.2** Implement `src/services/billingService.ts`:
+- [x] **3.1** Implement currency & date formatting helpers in `src/services/formatters.ts` (`formatRupiah`, `formatPeriodLabel`, `normalizeIndoPhone`).
+- [x] **3.2** Implement `src/services/billingService.ts`:
   - `calculateSplitBill(totalBill, memberCount, roundingStep)`
   - `createBillingPeriod(input)` with automatic `credit_balance` deduction and zero-due auto-paid handling.
   - `deleteBillingPeriod(periodId)` with safe `credit_applied` restoration back to members if an open period is deleted.
-- [ ] **3.3** Implement `src/services/paymentService.ts`:
+- [x] **3.3** Implement `src/services/paymentService.ts`:
   - `markAsExactPaid(recordId, method)` for 1-tap `Bayar Pas`.
   - `recordCustomPayment(input)` handling overpayment (`carried_forward` vs `returned`), partial payments, and rollback of prior carried-forward credits when editing a record.
   - `toggleExemptStatus(recordId)` and `resetPaymentRecord(recordId)`.
-- [ ] **3.4** Implement `src/services/memberService.ts` for adding, editing, toggling `is_active`, and manually adjusting `credit_balance`.
+- [x] **3.4** Implement `src/services/memberService.ts` for adding, editing, toggling `is_active`, and manually adjusting `credit_balance`.
 
 ---
 
