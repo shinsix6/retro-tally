@@ -233,7 +233,7 @@ const id = {
   'wa.recap.creditSuffix': ', potong deposit {amount}',
   'wa.recap.exemptHeader': '*Dibebaskan ({count})*',
   'wa.recap.payTo': 'Pembayaran ke: {account}',
-  'wa.recap.footer': 'Dikirim dari aplikasi Kos Wi-Fi.',
+  'wa.recap.footer': 'Dikirim dari aplikasi Retro Tally.',
 
   'format.never': 'Belum pernah',
   'format.residentFallback': 'Penghuni #{id}',
@@ -471,7 +471,7 @@ const en: Record<keyof typeof id, string> = {
   'wa.recap.creditSuffix': ', credit applied {amount}',
   'wa.recap.exemptHeader': '*Exempt ({count})*',
   'wa.recap.payTo': 'Pay to: {account}',
-  'wa.recap.footer': 'Sent from the Kos Wi-Fi app.',
+  'wa.recap.footer': 'Sent from the Retro Tally app.',
 
   'format.never': 'Never',
   'format.residentFallback': 'Resident #{id}',

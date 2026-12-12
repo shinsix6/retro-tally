@@ -14,10 +14,10 @@ export default defineConfig({
         'apple-touch-icon-180x180.png',
       ],
       manifest: {
-        name: 'Kos Wi-Fi — Pengelola Tagihan',
-        short_name: 'Kos Wi-Fi',
+        name: 'Retro Tally: Pengelola Tagihan',
+        short_name: 'Retro Tally',
         description:
-          'Kelola tagihan Wi-Fi kos, deposit penghuni, dan pengingat WhatsApp secara offline.',
+          'Retro Tally: kelola tagihan Wi-Fi kos, deposit penghuni, dan pengingat WhatsApp secara offline.',
         lang: 'id',
         start_url: '/',
         scope: '/',

@@ -6,14 +6,14 @@ import type {
   PaymentRecord,
 } from '../types/models.ts'
 
-export class KosWifiDB extends Dexie {
+export class RetroTallyDB extends Dexie {
   members!: EntityTable<Member, 'id'>
   billing_periods!: EntityTable<BillingPeriod, 'id'>
   payment_records!: EntityTable<PaymentRecord, 'id'>
   settings!: EntityTable<AppSetting, 'id'>
 
   constructor() {
-    super('KosWifiDB')
+    super('RetroTallyDB')
 
     this.version(1).stores({
       members: '++id, name, is_active',
@@ -25,4 +25,4 @@ export class KosWifiDB extends Dexie {
   }
 }
 
-export const db = new KosWifiDB()
+export const db = new RetroTallyDB()

@@ -218,7 +218,7 @@ export async function exportFullBackupJson(): Promise<BackupPayload> {
   const stamp = exportedAt.slice(0, 16).replace('T', '-').replace(':', '')
   triggerDownload(
     JSON.stringify(payload, null, 2),
-    `backup-kos-wifi-${stamp}.json`,
+    `backup-retro-tally-${stamp}.json`,
     JSON_MIME_TYPE,
   )
 
