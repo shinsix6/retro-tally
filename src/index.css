@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --retro-black: #211951;
+    --retro-blue: #836fff;
+    --retro-green: #15f5ba;
+    --retro-white: #f0f3ff;
+
+    color-scheme: light;
+  }
+
+  html {
+    background-color: var(--retro-white);
+  }
+
+  body {
+    @apply bg-retro-white text-retro-black font-sans antialiased;
+    margin: 0;
+    min-height: 100svh;
+    accent-color: var(--retro-blue);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--retro-black);
+    opacity: 1;
+  }
+
+  #root {
+    min-height: 100svh;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-bold;
+  }
+
+  /* Every border anywhere defaults to the ink color. */
+  *,
+  *::before,
+  *::after {
+    border-color: var(--retro-black);
+    --tw-ring-color: var(--retro-blue);
+    --tw-ring-offset-color: var(--retro-white);
+  }
+
+  ::selection {
+    background-color: var(--retro-green);
+    color: var(--retro-black);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--retro-blue);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  /* Rupiah amounts, room numbers, and counts always align on tabular figures. */
+  .numeric {
+    font-family: theme('fontFamily.mono');
+    font-variant-numeric: tabular-nums;
+  }
+}

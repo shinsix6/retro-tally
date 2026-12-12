@@ -1,0 +1,22 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 512 512"
+  role="img"
+  aria-label="Kos Wi-Fi"
+>
+  <rect width="512" height="512" fill="#836FFF" />
+  <rect
+    x="32"
+    y="32"
+    width="448"
+    height="448"
+    fill="#836FFF"
+    stroke="#211951"
+    stroke-width="24"
+  />
+  <g fill="none" stroke="#F0F3FF" stroke-width="40" stroke-linecap="round">
+    <path d="M136 300a170 170 0 0 1 240 0" />
+    <path d="M186 352a98 98 0 0 1 140 0" />
+  </g>
+  <circle cx="256" cy="404" r="24" fill="#15F5BA" stroke="#211951" stroke-width="20" />
+</svg>
