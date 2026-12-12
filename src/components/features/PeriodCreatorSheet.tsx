@@ -3,6 +3,7 @@ import { RetroBottomSheet } from '../ui/RetroBottomSheet.tsx'
 import { RetroButton } from '../ui/RetroButton.tsx'
 import { RetroInput } from '../ui/RetroInput.tsx'
 import { RetroSelect } from '../ui/RetroSelect.tsx'
+import { useLanguage } from '../../hooks/useLanguage.ts'
 import { formatRupiah } from '../../services/formatters.ts'
 import { createBillingPeriod } from '../../services/billingService.ts'
 import type {
@@ -35,6 +36,7 @@ export function PeriodCreatorSheet({
   activeMemberCount,
   onCreated,
 }: PeriodCreatorSheetProps) {
+  const { t } = useLanguage()
   const [periodKey, setPeriodKey] = useState(defaultPeriodKey)
   const [totalBill, setTotalBill] = useState(() =>
     String(settings?.default_bill ?? 0),
@@ -63,7 +65,7 @@ export function PeriodCreatorSheet({
       onClose()
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : 'Gagal membuat periode tagihan.',
+        cause instanceof Error ? cause.message : t('period.error'),
       )
     } finally {
       setIsSaving(false)
@@ -77,7 +79,7 @@ export function PeriodCreatorSheet({
       onClick={handleCreate}
       disabled={isSaving || activeMemberCount === 0 || totalBillValue <= 0}
     >
-      {isSaving ? 'Menyimpan...' : 'Buat Tagihan'}
+      {isSaving ? t('common.saving') : t('period.create')}
     </RetroButton>
   )
 
@@ -85,31 +87,33 @@ export function PeriodCreatorSheet({
     <RetroBottomSheet
       open={open}
       onClose={onClose}
-      title="Tagihan Bulan Baru"
-      description="Bagi tagihan ISP ke seluruh penghuni aktif."
+      title={t('period.createTitle')}
+      description={t('period.createDescription')}
       footer={footer}
     >
       <div className="space-y-4">
         <RetroInput
-          label="Periode"
+          label={t('period.period')}
           type="month"
           value={periodKey}
           onChange={(event) => setPeriodKey(event.target.value)}
         />
 
         <RetroInput
-          label="Total tagihan ISP"
+          label={t('period.totalIsp')}
           type="number"
           inputMode="numeric"
           min={0}
           step={1}
           value={totalBill}
           onChange={(event) => setTotalBill(event.target.value)}
-          hint={`Pratinjau: ${formatRupiah(totalBillValue)}`}
+          hint={t('period.preview', {
+            amount: formatRupiah(totalBillValue),
+          })}
         />
 
         <RetroSelect
-          label="Pembulatan per penghuni"
+          label={t('period.rounding')}
           value={String(roundingStep)}
           onChange={(event) =>
             setRoundingStep(Number(event.target.value) as RoundingStep)
@@ -123,13 +127,11 @@ export function PeriodCreatorSheet({
         </RetroSelect>
 
         <p className="text-xs font-medium">
-          Tagihan akan dibagi ke {activeMemberCount} penghuni aktif.
+          {t('period.splitInfo', { count: activeMemberCount })}
         </p>
 
         {activeMemberCount === 0 ? (
-          <p className="text-xs font-bold">
-            Belum ada penghuni aktif. Tambahkan penghuni terlebih dahulu.
-          </p>
+          <p className="text-xs font-bold">{t('period.noActive')}</p>
         ) : null}
 
         {error ? (

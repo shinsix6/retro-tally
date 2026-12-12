@@ -4,6 +4,8 @@ import { RetroBadge } from '../ui/RetroBadge.tsx'
 import type { RetroBadgeVariant } from '../ui/RetroBadge.tsx'
 import { RetroButton } from '../ui/RetroButton.tsx'
 import { RetroCard } from '../ui/RetroCard.tsx'
+import { useLanguage } from '../../hooks/useLanguage.ts'
+import type { TranslationKey } from '../../i18n/translations.ts'
 import { formatRupiah } from '../../services/formatters.ts'
 import { markAsExactPaid } from '../../services/paymentService.ts'
 import { buildMemberReminderLink } from '../../services/whatsappService.ts'
@@ -24,23 +26,23 @@ export interface MemberPaymentRowProps {
 
 interface BadgeState {
   variant: RetroBadgeVariant
-  label: string
+  labelKey: TranslationKey
 }
 
 function resolveBadge(record: PaymentRecord): BadgeState {
   if (record.status === 'paid') {
-    return { variant: 'lunas', label: 'LUNAS' }
+    return { variant: 'lunas', labelKey: 'badge.paid' }
   }
   if (record.status === 'exempt') {
-    return { variant: 'dibebaskan', label: 'DIBEBASKAN' }
+    return { variant: 'dibebaskan', labelKey: 'badge.exempt' }
   }
   if (record.credit_applied > 0) {
-    return { variant: 'potong-deposit', label: 'POTONG DEPOSIT' }
+    return { variant: 'potong-deposit', labelKey: 'badge.creditApplied' }
   }
   if (record.status === 'partial') {
-    return { variant: 'belum-bayar', label: 'SEBAGIAN' }
+    return { variant: 'belum-bayar', labelKey: 'badge.partial' }
   }
-  return { variant: 'belum-bayar', label: 'BELUM BAYAR' }
+  return { variant: 'belum-bayar', labelKey: 'badge.unpaid' }
 }
 
 export function MemberPaymentRow({
@@ -50,6 +52,7 @@ export function MemberPaymentRow({
   settings,
   onOpen,
 }: MemberPaymentRowProps) {
+  const { t } = useLanguage()
   const [isPaying, setIsPaying] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -75,7 +78,7 @@ export function MemberPaymentRow({
       await markAsExactPaid(record.id, 'cash')
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : 'Gagal menandai pembayaran.',
+        cause instanceof Error ? cause.message : t('payment.errorMark'),
       )
     } finally {
       setIsPaying(false)
@@ -100,23 +103,23 @@ export function MemberPaymentRow({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="truncate text-sm font-bold">
-              {member?.name ?? 'Penghuni tidak ditemukan'}
+              {member?.name ?? t('members.notFound')}
             </p>
             <p className="truncate text-xs font-medium">
-              {member?.room_number || 'Tanpa nomor kamar'}
+              {member?.room_number || t('members.noRoom')}
             </p>
           </div>
-          <RetroBadge variant={badge.variant}>{badge.label}</RetroBadge>
+          <RetroBadge variant={badge.variant}>{t(badge.labelKey)}</RetroBadge>
         </div>
 
         <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-          <span>Tagihan</span>
+          <span>{t('payment.bill')}</span>
           <span className="numeric text-right font-bold">
             {formatRupiah(record.base_amount)}
           </span>
           {record.credit_applied > 0 ? (
             <>
-              <span>Potong deposit</span>
+              <span>{t('payment.creditApplied')}</span>
               <span className="numeric text-right font-bold">
                 -{formatRupiah(record.credit_applied)}
               </span>
@@ -124,7 +127,7 @@ export function MemberPaymentRow({
           ) : null}
           {record.amount_paid > 0 ? (
             <>
-              <span>Dibayar</span>
+              <span>{t('payment.paid')}</span>
               <span className="numeric text-right font-bold">
                 {formatRupiah(record.amount_paid)}
               </span>
@@ -132,7 +135,7 @@ export function MemberPaymentRow({
           ) : null}
           {record.carried_forward > 0 ? (
             <>
-              <span>Deposit bulan depan</span>
+              <span>{t('payment.nextDeposit')}</span>
               <span className="numeric text-right font-bold">
                 +{formatRupiah(record.carried_forward)}
               </span>
@@ -140,13 +143,13 @@ export function MemberPaymentRow({
           ) : null}
           {record.change_returned > 0 ? (
             <>
-              <span>Kembalian</span>
+              <span>{t('payment.change')}</span>
               <span className="numeric text-right font-bold">
                 {formatRupiah(record.change_returned)}
               </span>
             </>
           ) : null}
-          <span className="font-bold">Sisa</span>
+          <span className="font-bold">{t('payment.remaining')}</span>
           <span className="numeric text-right font-bold">
             {formatRupiah(remaining)}
           </span>
@@ -162,12 +165,12 @@ export function MemberPaymentRow({
         >
           <Wallet size={14} strokeWidth={2} aria-hidden="true" />
           {isPaying
-            ? 'Menyimpan...'
+            ? t('common.saving')
             : record.status === 'paid'
-              ? 'Lunas'
+              ? t('badge.paid')
               : record.status === 'exempt'
-                ? 'Dibebaskan'
-                : 'Bayar Pas'}
+                ? t('badge.exempt')
+                : t('payment.payExact')}
         </RetroButton>
         <RetroButton
           variant="secondary"
@@ -176,8 +179,8 @@ export function MemberPaymentRow({
           disabled={!reminderLink}
           title={
             reminderLink
-              ? 'Kirim pengingat WhatsApp'
-              : 'Nomor WhatsApp belum diisi'
+              ? t('wa.reminder.send')
+              : t('wa.reminder.noPhone')
           }
         >
           <MessageCircle size={14} strokeWidth={2} aria-hidden="true" />

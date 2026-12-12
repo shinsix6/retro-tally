@@ -1,21 +1,39 @@
+import type { Language } from '../i18n/translations.ts'
+
 const rupiahFormatter = new Intl.NumberFormat('id-ID', {
   maximumFractionDigits: 0,
 })
 
-const INDONESIAN_MONTHS = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-] as const
+const MONTHS: Record<Language, readonly string[]> = {
+  id: [
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ],
+  en: [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ],
+}
 
 /**
  * Formats an IDR amount as `Rp30.000` with Indonesian thousands separators.
@@ -32,34 +50,41 @@ export function formatRupiah(value: number): string {
 }
 
 /**
- * Converts a `YYYY-MM` period key into a Bahasa Indonesia label such as
- * `Desember 2026`. Returns the input unchanged when it is not a valid key.
+ * Converts a `YYYY-MM` period key into a localized label such as
+ * `Desember 2026` or `December 2026`. Returns the input unchanged when it is
+ * not a valid key.
  */
-export function formatPeriodLabel(periodKey: string): string {
+export function formatPeriodLabel(
+  periodKey: string,
+  language: Language = 'id',
+): string {
   const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(periodKey)
   if (!match) {
     return periodKey
   }
 
-  const monthName = INDONESIAN_MONTHS[Number(match[2]) - 1]
+  const monthName = MONTHS[language][Number(match[2]) - 1]
   return `${monthName} ${match[1]}`
 }
 
 /**
- * Formats an ISO timestamp as a readable Bahasa Indonesia date and time, or
- * `Belum pernah` when the value is empty or invalid.
+ * Formats an ISO timestamp as a readable localized date and time, or the
+ * localized "never" label when the value is empty or invalid.
  */
-export function formatDateTime(value: string | null): string {
+export function formatDateTime(
+  value: string | null,
+  language: Language = 'id',
+): string {
   if (!value) {
-    return 'Belum pernah'
+    return language === 'en' ? 'Never' : 'Belum pernah'
   }
 
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) {
-    return 'Belum pernah'
+    return language === 'en' ? 'Never' : 'Belum pernah'
   }
 
-  return new Intl.DateTimeFormat('id-ID', {
+  return new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'id-ID', {
     dateStyle: 'long',
     timeStyle: 'short',
   }).format(date)

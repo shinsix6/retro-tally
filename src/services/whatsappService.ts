@@ -4,7 +4,13 @@ import type {
   Member,
   PaymentRecord,
 } from '../types/models.ts'
+import { createTranslator } from '../i18n/translations.ts'
+import type { Language } from '../i18n/translations.ts'
 import { formatPeriodLabel, formatRupiah } from './formatters.ts'
+
+function resolveLanguage(settings: AppSetting): Language {
+  return settings.language === 'en' ? 'en' : 'id'
+}
 
 /**
  * Builds a personalized `wa.me` reminder link for a member with an outstanding
@@ -20,28 +26,43 @@ export function buildMemberReminderLink(
     return null
   }
 
+  const language = resolveLanguage(settings)
+  const t = createTranslator(language)
+  const periodLabel = formatPeriodLabel(period.period_key, language)
+
   const settled = record.credit_applied + record.amount_paid
   const remaining = Math.max(record.base_amount - settled, 0)
 
   const lines = [
-    `Halo ${member.name},`,
-    `Pengingat pembayaran Wi-Fi ${settings.kos_name} periode ${formatPeriodLabel(period.period_key)}.`,
-    `Tagihan: ${formatRupiah(record.base_amount)}`,
+    t('wa.reminder.greeting', { name: member.name }),
+    t('wa.reminder.intro', {
+      kos: settings.kos_name,
+      period: periodLabel,
+    }),
+    t('wa.reminder.bill', { amount: formatRupiah(record.base_amount) }),
   ]
 
   if (record.credit_applied > 0) {
-    lines.push(`Potong deposit: ${formatRupiah(record.credit_applied)}`)
+    lines.push(
+      t('wa.reminder.credit', {
+        amount: formatRupiah(record.credit_applied),
+      }),
+    )
   }
   if (record.amount_paid > 0) {
-    lines.push(`Sudah dibayar: ${formatRupiah(record.amount_paid)}`)
+    lines.push(
+      t('wa.reminder.paid', { amount: formatRupiah(record.amount_paid) }),
+    )
   }
 
-  lines.push(`Sisa tagihan: ${formatRupiah(remaining)}`)
+  lines.push(t('wa.reminder.remaining', { amount: formatRupiah(remaining) }))
 
   if (settings.payment_account) {
-    lines.push(`Pembayaran ke: ${settings.payment_account}`)
+    lines.push(
+      t('wa.reminder.payTo', { account: settings.payment_account }),
+    )
   }
-  lines.push('Terima kasih.')
+  lines.push(t('wa.reminder.thanks'))
 
   return `https://wa.me/${member.phone}?text=${encodeURIComponent(lines.join('\n'))}`
 }
@@ -71,6 +92,10 @@ export function buildGroupRecapText(
   settings: AppSetting,
   members: Member[] = [],
 ): string {
+  const language = resolveLanguage(settings)
+  const t = createTranslator(language)
+  const periodLabel = formatPeriodLabel(period.period_key, language)
+
   const memberById = new Map<number, Member>()
   for (const member of members) {
     if (member.id != null) {
@@ -79,7 +104,8 @@ export function buildGroupRecapText(
   }
 
   const nameFor = (record: PaymentRecord): string =>
-    memberById.get(record.member_id)?.name ?? `Penghuni #${record.member_id}`
+    memberById.get(record.member_id)?.name ??
+    t('format.residentFallback', { id: record.member_id })
 
   const roomFor = (record: PaymentRecord): string => {
     const room = memberById.get(record.member_id)?.room_number
@@ -103,19 +129,25 @@ export function buildGroupRecapText(
   const exempt = records.filter((record) => record.status === 'exempt')
 
   const lines = [
-    `*Rekap Wi-Fi ${settings.kos_name} — ${formatPeriodLabel(period.period_key)}*`,
+    t('wa.recap.title', { kos: settings.kos_name, period: periodLabel }),
     '',
-    `Total tagihan ISP: ${formatRupiah(period.total_bill)}`,
-    `Tagihan per penghuni: ${formatRupiah(period.base_amount)}`,
-    `Terkumpul: ${formatRupiah(collected)}`,
-    `Sisa belum bayar: ${formatRupiah(outstanding)}`,
-    `Surplus pembulatan: ${formatRupiah(period.rounding_surplus)}`,
+    t('wa.recap.totalBill', {
+      amount: formatRupiah(period.total_bill),
+    }),
+    t('wa.recap.perMember', {
+      amount: formatRupiah(period.base_amount),
+    }),
+    t('wa.recap.collected', { amount: formatRupiah(collected) }),
+    t('wa.recap.outstanding', { amount: formatRupiah(outstanding) }),
+    t('wa.recap.surplus', {
+      amount: formatRupiah(period.rounding_surplus),
+    }),
     '',
-    `*Sudah lunas (${paid.length})*`,
+    t('wa.recap.paidHeader', { count: paid.length }),
   ]
 
   if (paid.length === 0) {
-    lines.push('- Belum ada')
+    lines.push(t('wa.recap.nonePaid'))
   } else {
     for (const record of paid) {
       lines.push(
@@ -124,34 +156,44 @@ export function buildGroupRecapText(
     }
   }
 
-  lines.push('', `*Belum bayar (${unpaid.length})*`)
+  lines.push('', t('wa.recap.unpaidHeader', { count: unpaid.length }))
 
   if (unpaid.length === 0) {
-    lines.push('- Tidak ada')
+    lines.push(t('wa.recap.noneUnpaid'))
   } else {
     for (const record of unpaid) {
       const deposit =
         record.credit_applied > 0
-          ? `, potong deposit ${formatRupiah(record.credit_applied)}`
+          ? t('wa.recap.creditSuffix', {
+              amount: formatRupiah(record.credit_applied),
+            })
           : ''
       lines.push(
-        `- ${nameFor(record)}${roomFor(record)}: sisa ${formatRupiah(remainingFor(record))}${deposit}`,
+        t('wa.recap.unpaidLine', {
+          name: nameFor(record),
+          room: roomFor(record),
+          amount: formatRupiah(remainingFor(record)),
+          deposit,
+        }),
       )
     }
   }
 
   if (exempt.length > 0) {
-    lines.push('', `*Dibebaskan (${exempt.length})*`)
+    lines.push('', t('wa.recap.exemptHeader', { count: exempt.length }))
     for (const record of exempt) {
       lines.push(`- ${nameFor(record)}${roomFor(record)}`)
     }
   }
 
   if (settings.payment_account) {
-    lines.push('', `Pembayaran ke: ${settings.payment_account}`)
+    lines.push(
+      '',
+      t('wa.recap.payTo', { account: settings.payment_account }),
+    )
   }
 
-  lines.push('', 'Dikirim dari aplikasi Kos Wi-Fi.')
+  lines.push('', t('wa.recap.footer'))
 
   return lines.join('\n')
 }

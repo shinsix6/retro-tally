@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS: AppSetting = {
   default_bill: 300000,
   rounding_step: 500,
   payment_account: '',
+  language: 'id',
   last_backup_at: null,
 }
 
@@ -20,6 +21,9 @@ export async function seedDefaultSettings(): Promise<void> {
   await db.transaction('rw', db.settings, async () => {
     const existing = await db.settings.get(SETTINGS_ID)
     if (existing) {
+      if (!existing.language) {
+        await db.settings.update(SETTINGS_ID, { language: 'id' })
+      }
       return
     }
     await db.settings.add({ ...DEFAULT_SETTINGS })

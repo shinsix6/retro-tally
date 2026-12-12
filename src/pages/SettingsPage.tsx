@@ -7,9 +7,11 @@ import { RetroCard } from '../components/ui/RetroCard.tsx'
 import { RetroInput } from '../components/ui/RetroInput.tsx'
 import { RetroSelect } from '../components/ui/RetroSelect.tsx'
 import { useBillingPeriods } from '../hooks/useBillingPeriods.ts'
+import { useLanguage } from '../hooks/useLanguage.ts'
 import { useMembers } from '../hooks/useMembers.ts'
 import { useAllPaymentRecords } from '../hooks/usePaymentRecords.ts'
 import { useSettings } from '../hooks/useSettings.ts'
+import type { Language } from '../i18n/translations.ts'
 import {
   exportFullBackupJson,
   exportPeriodToCsv,
@@ -29,7 +31,50 @@ const ROUNDING_OPTIONS: ReadonlyArray<{ value: RoundingStep; label: string }> =
     { value: 1000, label: 'Rp1.000' },
   ]
 
+function LanguageSelector() {
+  const { t, language, setLanguage } = useLanguage()
+  const [isSaving, setIsSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function handleChange(next: Language) {
+    setIsSaving(true)
+    setError(null)
+    try {
+      await setLanguage(next)
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : t('settings.errorSave'),
+      )
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  return (
+    <RetroCard className="p-4">
+      <RetroSelect
+        label={t('settings.language')}
+        value={language}
+        onChange={(event) => {
+          void handleChange(event.target.value as Language)
+        }}
+        hint={t('settings.languageHint')}
+        disabled={isSaving}
+      >
+        <option value="id">Bahasa Indonesia</option>
+        <option value="en">English</option>
+      </RetroSelect>
+      {error ? (
+        <p role="alert" className="mt-2 text-xs font-bold">
+          {error}
+        </p>
+      ) : null}
+    </RetroCard>
+  )
+}
+
 function SettingsForm({ initial }: { initial: AppSetting }) {
+  const { t } = useLanguage()
   const [kosName, setKosName] = useState(initial.kos_name)
   const [defaultBill, setDefaultBill] = useState(String(initial.default_bill))
   const [roundingStep, setRoundingStep] = useState<RoundingStep>(
@@ -59,7 +104,7 @@ function SettingsForm({ initial }: { initial: AppSetting }) {
       setSaved(true)
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : 'Gagal menyimpan pengaturan.',
+        cause instanceof Error ? cause.message : t('settings.errorSave'),
       )
     } finally {
       setIsSaving(false)
@@ -71,28 +116,30 @@ function SettingsForm({ initial }: { initial: AppSetting }) {
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-xs font-extrabold uppercase tracking-wide">
-            Pengaturan Kos
+            {t('settings.kosTitle')}
           </p>
           <p className="mt-1 text-xs font-medium">
-            Nilai default dipakai saat membuat tagihan bulan baru.
+            {t('settings.kosDescription')}
           </p>
         </div>
-        {saved ? <RetroBadge variant="lunas">Tersimpan</RetroBadge> : null}
+        {saved ? (
+          <RetroBadge variant="lunas">{t('settings.saved')}</RetroBadge>
+        ) : null}
       </div>
 
       <div className="mt-4 space-y-4">
         <RetroInput
-          label="Nama kos"
+          label={t('settings.kosName')}
           value={kosName}
           onChange={(event) => {
             setKosName(event.target.value)
             setSaved(false)
           }}
-          placeholder="Contoh: Kos Wi-Fi"
+          placeholder={t('settings.kosNamePlaceholder')}
         />
 
         <RetroInput
-          label="Nominal tagihan default"
+          label={t('settings.defaultBill')}
           type="number"
           inputMode="numeric"
           min={0}
@@ -102,11 +149,11 @@ function SettingsForm({ initial }: { initial: AppSetting }) {
             setDefaultBill(event.target.value)
             setSaved(false)
           }}
-          hint="Total tagihan ISP bulanan dalam Rupiah."
+          hint={t('settings.defaultBillHint')}
         />
 
         <RetroSelect
-          label="Pembulatan per penghuni"
+          label={t('settings.rounding')}
           value={String(roundingStep)}
           onChange={(event) => {
             setRoundingStep(Number(event.target.value) as RoundingStep)
@@ -121,14 +168,14 @@ function SettingsForm({ initial }: { initial: AppSetting }) {
         </RetroSelect>
 
         <RetroInput
-          label="Info pembayaran"
+          label={t('settings.paymentInfo')}
           value={paymentAccount}
           onChange={(event) => {
             setPaymentAccount(event.target.value)
             setSaved(false)
           }}
-          placeholder="BCA 123456789 a.n. Budi"
-          hint="Ditampilkan pada pengingat WhatsApp penghuni."
+          placeholder={t('settings.paymentInfoPlaceholder')}
+          hint={t('settings.paymentInfoHint')}
         />
 
         <RetroButton
@@ -137,7 +184,7 @@ function SettingsForm({ initial }: { initial: AppSetting }) {
           onClick={handleSave}
           disabled={isSaving}
         >
-          {isSaving ? 'Menyimpan...' : 'Simpan Pengaturan'}
+          {isSaving ? t('common.saving') : t('settings.save')}
         </RetroButton>
 
         {error ? (
@@ -156,6 +203,7 @@ interface Feedback {
 }
 
 function DataPortability({ settings }: { settings: AppSetting }) {
+  const { t, language } = useLanguage()
   const periods = useBillingPeriods() ?? []
   const members = useMembers() ?? []
   const allRecords = useAllPaymentRecords() ?? []
@@ -183,18 +231,23 @@ function DataPortability({ settings }: { settings: AppSetting }) {
 
     setFeedback(null)
     try {
-      exportPeriodToCsv(selectedPeriod, periodRecords, members)
+      exportPeriodToCsv(
+        selectedPeriod,
+        periodRecords,
+        members,
+        language,
+      )
       setFeedback({
         kind: 'success',
-        text: `Laporan CSV ${formatPeriodLabel(selectedPeriod.period_key)} berhasil diunduh.`,
+        text: t('settings.csvSuccess', {
+          period: formatPeriodLabel(selectedPeriod.period_key, language),
+        }),
       })
     } catch (cause) {
       setFeedback({
         kind: 'error',
         text:
-          cause instanceof Error
-            ? cause.message
-            : 'Gagal membuat laporan CSV.',
+          cause instanceof Error ? cause.message : t('settings.csvError'),
       })
     }
   }
@@ -206,13 +259,13 @@ function DataPortability({ settings }: { settings: AppSetting }) {
       await exportFullBackupJson()
       setFeedback({
         kind: 'success',
-        text: 'Backup JSON berhasil diunduh.',
+        text: t('settings.backupSuccess'),
       })
     } catch (cause) {
       setFeedback({
         kind: 'error',
         text:
-          cause instanceof Error ? cause.message : 'Gagal membuat backup.',
+          cause instanceof Error ? cause.message : t('settings.backupError'),
       })
     } finally {
       setBusy(null)
@@ -226,10 +279,7 @@ function DataPortability({ settings }: { settings: AppSetting }) {
       return
     }
 
-    const confirmed = window.confirm(
-      'Pulihkan backup ini? Seluruh data yang ada sekarang akan diganti dan tidak bisa dibatalkan.',
-    )
-    if (!confirmed) {
+    if (!window.confirm(t('settings.restoreConfirm'))) {
       return
     }
 
@@ -239,13 +289,18 @@ function DataPortability({ settings }: { settings: AppSetting }) {
       const payload = await importFullBackupJson(file)
       setFeedback({
         kind: 'success',
-        text: `Backup dipulihkan: ${payload.members.length} penghuni dan ${payload.billing_periods.length} periode.`,
+        text: t('settings.restoreSuccess', {
+          members: payload.members.length,
+          periods: payload.billing_periods.length,
+        }),
       })
     } catch (cause) {
       setFeedback({
         kind: 'error',
         text:
-          cause instanceof Error ? cause.message : 'Gagal memulihkan backup.',
+          cause instanceof Error
+            ? cause.message
+            : t('settings.restoreError'),
       })
     } finally {
       setBusy(null)
@@ -256,18 +311,17 @@ function DataPortability({ settings }: { settings: AppSetting }) {
     <RetroCard className="p-4">
       <div>
         <p className="text-xs font-extrabold uppercase tracking-wide">
-          Laporan & Backup
+          {t('settings.dataTitle')}
         </p>
         <p className="mt-1 text-xs font-medium">
-          Data tersimpan lokal. Unduh laporan bulanan atau salinan penuh
-          sebelum berganti perangkat.
+          {t('settings.dataDescription')}
         </p>
       </div>
 
       <div className="mt-4 space-y-4">
         <div>
           <RetroSelect
-            label="Periode laporan CSV"
+            label={t('settings.csvPeriod')}
             value={selectedPeriod?.period_key ?? ''}
             onChange={(event) => {
               setSelectedPeriodKey(event.target.value)
@@ -276,19 +330,25 @@ function DataPortability({ settings }: { settings: AppSetting }) {
             disabled={periods.length === 0}
           >
             {periods.length === 0 ? (
-              <option value="">Belum ada periode</option>
+              <option value="">{t('settings.csvNoPeriod')}</option>
             ) : (
               periods.map((period) => (
                 <option key={period.id} value={period.period_key}>
-                  {formatPeriodLabel(period.period_key)}
+                  {formatPeriodLabel(period.period_key, language)}
                 </option>
               ))
             )}
           </RetroSelect>
           <p className="mt-1 text-xs font-medium">
             {selectedPeriod
-              ? `${periodRecords.length} catatan pembayaran pada ${formatPeriodLabel(selectedPeriod.period_key)}.`
-              : 'Buat periode tagihan terlebih dahulu.'}
+              ? t('settings.csvCount', {
+                  count: periodRecords.length,
+                  period: formatPeriodLabel(
+                    selectedPeriod.period_key,
+                    language,
+                  ),
+                })
+              : t('settings.csvNeedPeriod')}
           </p>
           <RetroButton
             variant="secondary"
@@ -298,16 +358,18 @@ function DataPortability({ settings }: { settings: AppSetting }) {
             disabled={!selectedPeriod || periodRecords.length === 0}
           >
             <Download size={16} strokeWidth={2} aria-hidden="true" />
-            Ekspor CSV Bulanan
+            {t('settings.exportCsv')}
           </RetroButton>
         </div>
 
         <div className="border-t-2 border-retro-black pt-4">
           <p className="text-xs font-extrabold uppercase tracking-wide">
-            Backup penuh
+            {t('settings.backupSection')}
           </p>
           <p className="mt-1 text-xs font-medium">
-            Terakhir backup: {formatDateTime(settings.last_backup_at)}
+            {t('settings.lastBackup', {
+              date: formatDateTime(settings.last_backup_at, language),
+            })}
           </p>
           <RetroButton
             variant="primary"
@@ -317,7 +379,9 @@ function DataPortability({ settings }: { settings: AppSetting }) {
             disabled={busy != null}
           >
             <Download size={16} strokeWidth={2} aria-hidden="true" />
-            {busy === 'backup' ? 'Menyiapkan...' : 'Backup JSON'}
+            {busy === 'backup'
+              ? t('settings.preparing')
+              : t('settings.backup')}
           </RetroButton>
 
           <input
@@ -335,10 +399,12 @@ function DataPortability({ settings }: { settings: AppSetting }) {
             disabled={busy != null}
           >
             <Upload size={16} strokeWidth={2} aria-hidden="true" />
-            {busy === 'restore' ? 'Memulihkan...' : 'Pulihkan dari JSON'}
+            {busy === 'restore'
+              ? t('settings.restoring')
+              : t('settings.restore')}
           </RetroButton>
           <p className="mt-2 text-xs font-medium">
-            Pemulihan akan mengganti seluruh data lokal setelah validasi file.
+            {t('settings.restoreHint')}
           </p>
         </div>
 
@@ -360,18 +426,20 @@ function DataPortability({ settings }: { settings: AppSetting }) {
 }
 
 export function SettingsPage() {
+  const { t } = useLanguage()
   const settings = useSettings()
 
   if (!settings) {
     return (
       <RetroCard className="p-4">
-        <p className="text-sm font-medium">Memuat pengaturan...</p>
+        <p className="text-sm font-medium">{t('settings.loading')}</p>
       </RetroCard>
     )
   }
 
   return (
     <div className="space-y-4">
+      <LanguageSelector />
       <SettingsForm initial={settings} />
       <DataPortability settings={settings} />
     </div>

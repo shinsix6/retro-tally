@@ -28,6 +28,59 @@ export interface CreateBillingPeriodInput {
   rounding_step?: RoundingStep
 }
 
+export interface UpdateBillingPeriodInput {
+  label?: string
+  total_bill?: number
+}
+
+function resolveRecordStatus(
+  baseAmount: number,
+  creditApplied: number,
+  amountPaid: number,
+  current: PaymentStatus,
+): PaymentStatus {
+  if (current === 'exempt') {
+    return 'exempt'
+  }
+  const settled = creditApplied + amountPaid
+  if (settled >= baseAmount) {
+    return 'paid'
+  }
+  if (settled > 0) {
+    return 'partial'
+  }
+  return 'unpaid'
+}
+
+async function refreshPeriodTotals(periodId: number): Promise<void> {
+  const period = await db.billing_periods.get(periodId)
+  if (!period) {
+    return
+  }
+
+  const records = await db.payment_records
+    .where('period_id')
+    .equals(periodId)
+    .toArray()
+  const totalBases = records.reduce(
+    (total, record) => total + record.base_amount,
+    0,
+  )
+  const allSettled =
+    records.length > 0 &&
+    records.every(
+      (record) => record.status === 'paid' || record.status === 'exempt',
+    )
+  const now = new Date().toISOString()
+
+  await db.billing_periods.update(periodId, {
+    member_count: records.length,
+    rounding_surplus: Math.max(0, totalBases - period.total_bill),
+    status: allSettled ? 'closed' : 'open',
+    closed_at: allSettled ? (period.closed_at ?? now) : null,
+  })
+}
+
 /**
  * Splits an ISP bill across members, rounding each share up to the nearest
  * `roundingStep`. The difference between collected shares and the real bill is
@@ -172,9 +225,140 @@ export async function createBillingPeriod(
 }
 
 /**
- * Deletes an open billing period. Deposit credit that was applied to the
- * period is returned to members, while carried-forward overpayments from the
- * removed records are reversed so no phantom credit remains.
+ * Updates a period's month label and/or total bill. Every payment record is
+ * re-split with the period's rounding step, and any previously carried-forward
+ * overpayment is reconciled against the member's deposit balance.
+ */
+export async function updateBillingPeriod(
+  periodId: number,
+  input: UpdateBillingPeriodInput,
+): Promise<BillingPeriod> {
+  return db.transaction(
+    'rw',
+    db.billing_periods,
+    db.payment_records,
+    db.members,
+    async () => {
+      const period = await db.billing_periods.get(periodId)
+      if (!period) {
+        throw new Error('Periode tagihan tidak ditemukan.')
+      }
+
+      const nextKey = input.label?.trim() ?? period.period_key
+      if (!PERIOD_KEY_PATTERN.test(nextKey)) {
+        throw new Error('Format periode harus YYYY-MM.')
+      }
+      if (nextKey !== period.period_key) {
+        const duplicate = await db.billing_periods
+          .where('period_key')
+          .equals(nextKey)
+          .first()
+        if (duplicate) {
+          throw new Error(`Periode ${nextKey} sudah ada.`)
+        }
+      }
+
+      const totalBill = input.total_bill ?? period.total_bill
+      assertNonNegativeInteger(
+        totalBill,
+        'Total tagihan harus berupa bilangan bulat tidak negatif.',
+      )
+
+      const records = await db.payment_records
+        .where('period_id')
+        .equals(periodId)
+        .toArray()
+
+      if (records.length === 0) {
+        const split = calculateSplitBill(
+          totalBill,
+          Math.max(period.member_count, 1),
+          period.rounding_step,
+        )
+        await db.billing_periods.update(periodId, {
+          period_key: nextKey,
+          total_bill: totalBill,
+          base_amount: split.base_amount,
+          rounding_surplus: split.rounding_surplus,
+        })
+      } else {
+        const split = calculateSplitBill(
+          totalBill,
+          records.length,
+          period.rounding_step,
+        )
+        const baseAmount = split.base_amount
+        const now = new Date().toISOString()
+
+        for (const record of records) {
+          if (record.id == null) {
+            continue
+          }
+
+          const newDue = Math.max(0, baseAmount - record.credit_applied)
+          const overpayment = Math.max(0, record.amount_paid - newDue)
+          const keepAsDeposit = record.change_returned === 0
+          const carriedForward = keepAsDeposit ? overpayment : 0
+          const changeReturned = keepAsDeposit ? 0 : overpayment
+          const creditDelta = carriedForward - record.carried_forward
+
+          if (creditDelta !== 0) {
+            const member = await db.members.get(record.member_id)
+            if (member) {
+              await db.members.update(record.member_id, {
+                credit_balance: Math.max(
+                  0,
+                  member.credit_balance + creditDelta,
+                ),
+              })
+            }
+          }
+
+          const status = resolveRecordStatus(
+            baseAmount,
+            record.credit_applied,
+            record.amount_paid,
+            record.status,
+          )
+
+          await db.payment_records.update(record.id, {
+            base_amount: baseAmount,
+            carried_forward: carriedForward,
+            change_returned: changeReturned,
+            status,
+            paid_at:
+              status === 'paid'
+                ? (record.paid_at ?? now)
+                : status === 'unpaid' &&
+                    record.amount_paid === 0 &&
+                    record.credit_applied === 0
+                  ? null
+                  : record.paid_at,
+            updated_at: now,
+          })
+        }
+
+        await db.billing_periods.update(periodId, {
+          period_key: nextKey,
+          total_bill: totalBill,
+          base_amount: baseAmount,
+        })
+      }
+
+      await refreshPeriodTotals(periodId)
+      const updated = await db.billing_periods.get(periodId)
+      if (!updated) {
+        throw new Error('Periode tagihan tidak ditemukan.')
+      }
+      return updated
+    },
+  )
+}
+
+/**
+ * Deletes a billing period. Deposit credit that was applied to the period is
+ * returned to members, while carried-forward overpayments from the removed
+ * records are reversed so no phantom credit remains.
  */
 export async function deleteBillingPeriod(periodId: number): Promise<void> {
   await db.transaction(
@@ -186,9 +370,6 @@ export async function deleteBillingPeriod(periodId: number): Promise<void> {
       const period = await db.billing_periods.get(periodId)
       if (!period) {
         throw new Error('Periode tagihan tidak ditemukan.')
-      }
-      if (period.status !== 'open') {
-        throw new Error('Hanya periode yang masih berjalan yang dapat dihapus.')
       }
 
       const records = await db.payment_records
@@ -210,13 +391,9 @@ export async function deleteBillingPeriod(periodId: number): Promise<void> {
         if (!member) {
           continue
         }
-        const nextBalance = member.credit_balance + delta
-        if (nextBalance < 0) {
-          throw new Error(
-            'Saldo deposit penghuni tidak cukup untuk membatalkan periode ini.',
-          )
-        }
-        await db.members.update(memberId, { credit_balance: nextBalance })
+        await db.members.update(memberId, {
+          credit_balance: Math.max(0, member.credit_balance + delta),
+        })
       }
 
       await db.payment_records.where('period_id').equals(periodId).delete()

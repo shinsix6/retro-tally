@@ -1,15 +1,18 @@
 import { db } from '../db/database.ts'
 import { SETTINGS_ID } from '../db/seed.ts'
+import type { Language } from '../i18n/translations.ts'
 import type { AppSetting, RoundingStep } from '../types/models.ts'
 import { assertNonNegativeInteger } from './validation.ts'
 
 const ROUNDING_STEPS: readonly RoundingStep[] = [100, 500, 1000]
+const LANGUAGES: readonly Language[] = ['id', 'en']
 
 export interface UpdateSettingsInput {
   kos_name?: string
   default_bill?: number
   rounding_step?: RoundingStep
   payment_account?: string
+  language?: Language
 }
 
 export async function updateSettings(
@@ -48,6 +51,13 @@ export async function updateSettings(
 
     if (input.payment_account !== undefined) {
       patch.payment_account = input.payment_account.trim()
+    }
+
+    if (input.language !== undefined) {
+      if (!LANGUAGES.includes(input.language)) {
+        throw new Error('Bahasa tidak valid.')
+      }
+      patch.language = input.language
     }
 
     await db.settings.update(SETTINGS_ID, patch)

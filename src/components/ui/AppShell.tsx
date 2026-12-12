@@ -9,15 +9,21 @@ import {
   WifiOff,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import type { TranslationKey } from '../../i18n/translations.ts'
+import { useLanguage } from '../../hooks/useLanguage.ts'
 import { cn } from './cn.ts'
 
 export type AppTab = 'tagihan' | 'penghuni' | 'riwayat' | 'pengaturan'
 
-const TABS: ReadonlyArray<{ key: AppTab; label: string; icon: LucideIcon }> = [
-  { key: 'tagihan', label: 'Tagihan', icon: Receipt },
-  { key: 'penghuni', label: 'Penghuni', icon: Users },
-  { key: 'riwayat', label: 'Riwayat', icon: History },
-  { key: 'pengaturan', label: 'Pengaturan', icon: Settings },
+const TABS: ReadonlyArray<{
+  key: AppTab
+  labelKey: TranslationKey
+  icon: LucideIcon
+}> = [
+  { key: 'tagihan', labelKey: 'nav.bill', icon: Receipt },
+  { key: 'penghuni', labelKey: 'nav.members', icon: Users },
+  { key: 'riwayat', labelKey: 'nav.history', icon: History },
+  { key: 'pengaturan', labelKey: 'nav.settings', icon: Settings },
 ]
 
 function useOnlineStatus(): boolean {
@@ -60,6 +66,7 @@ export function AppShell({
 }: AppShellProps) {
   const detectedOnline = useOnlineStatus()
   const online = isOnline ?? detectedOnline
+  const { t } = useLanguage()
 
   return (
     <div className="flex min-h-svh flex-col bg-retro-white text-retro-black">
@@ -84,7 +91,7 @@ export function AppShell({
             ) : (
               <WifiOff size={12} strokeWidth={2} aria-hidden="true" />
             )}
-            {online ? 'Siap Offline' : 'Mode Offline'}
+            {online ? t('shell.readyOffline') : t('shell.offlineMode')}
           </span>
         </div>
         {headerAccessory ? (
@@ -106,7 +113,7 @@ export function AppShell({
       </main>
 
       <nav
-        aria-label="Navigasi utama"
+        aria-label={t('nav.aria')}
         className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-retro-black bg-retro-white"
       >
         <div className="mx-auto grid w-full max-w-md grid-cols-4">
@@ -128,7 +135,7 @@ export function AppShell({
                 )}
               >
                 <Icon size={20} strokeWidth={2} aria-hidden="true" />
-                <span>{tab.label}</span>
+                <span>{t(tab.labelKey)}</span>
               </button>
             )
           })}

@@ -39,7 +39,6 @@ export default {
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       boxShadow: {
-        'retro-card': '4px 4px 0px var(--retro-black)',
         'retro-control': '2px 2px 0px var(--retro-black)',
       },
     },

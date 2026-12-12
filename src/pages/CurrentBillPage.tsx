@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, Download, Plus } from 'lucide-react'
+import { Copy, Download, Pencil, Plus, Trash2 } from 'lucide-react'
 import { RetroBadge } from '../components/ui/RetroBadge.tsx'
 import { RetroButton } from '../components/ui/RetroButton.tsx'
 import { RetroCard } from '../components/ui/RetroCard.tsx'
@@ -7,24 +7,28 @@ import { RetroSelect } from '../components/ui/RetroSelect.tsx'
 import { MemberPaymentRow } from '../components/features/MemberPaymentRow.tsx'
 import { PaymentBottomSheet } from '../components/features/PaymentBottomSheet.tsx'
 import { PeriodCreatorSheet } from '../components/features/PeriodCreatorSheet.tsx'
+import { PeriodEditSheet } from '../components/features/PeriodEditSheet.tsx'
 import { useBillingPeriods } from '../hooks/useBillingPeriods.ts'
+import { useLanguage } from '../hooks/useLanguage.ts'
 import { useMembers } from '../hooks/useMembers.ts'
 import { usePaymentRecords } from '../hooks/usePaymentRecords.ts'
 import { useSettings } from '../hooks/useSettings.ts'
+import { deleteBillingPeriod } from '../services/billingService.ts'
 import { formatPeriodLabel, formatRupiah } from '../services/formatters.ts'
 import {
   getCurrentPeriodKey,
   getNextPeriodKey,
 } from '../services/periodKey.ts'
+import type { TranslationKey } from '../i18n/translations.ts'
 import { buildGroupRecapText } from '../services/whatsappService.ts'
 import type { BillingPeriod, Member, PaymentRecord } from '../types/models.ts'
 
 type FilterKey = 'all' | 'unpaid' | 'paid'
 
-const FILTERS: ReadonlyArray<{ key: FilterKey; label: string }> = [
-  { key: 'all', label: 'Semua' },
-  { key: 'unpaid', label: 'Belum Bayar' },
-  { key: 'paid', label: 'Lunas' },
+const FILTERS: ReadonlyArray<{ key: FilterKey; labelKey: TranslationKey }> = [
+  { key: 'all', labelKey: 'bill.filterAll' },
+  { key: 'unpaid', labelKey: 'bill.filterUnpaid' },
+  { key: 'paid', labelKey: 'bill.filterPaid' },
 ]
 
 const EMPTY_PERIODS: BillingPeriod[] = []
@@ -62,6 +66,7 @@ export interface CurrentBillPageProps {
 }
 
 export function CurrentBillPage({ onOpenSettings }: CurrentBillPageProps) {
+  const { t, language } = useLanguage()
   const periods = useBillingPeriods()
   const members = useMembers()
   const settings = useSettings()
@@ -69,6 +74,8 @@ export function CurrentBillPage({ onOpenSettings }: CurrentBillPageProps) {
   const [selectedPeriodId, setSelectedPeriodId] = useState<number | null>(null)
   const [filter, setFilter] = useState<FilterKey>('all')
   const [creatorOpen, setCreatorOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
   const [activeRecord, setActiveRecord] = useState<PaymentRecord | null>(null)
   const [toast, setToast] = useState<string | null>(null)
 
@@ -166,7 +173,7 @@ export function CurrentBillPage({ onOpenSettings }: CurrentBillPageProps) {
       return
     }
     if (!navigator.clipboard) {
-      showToast('Clipboard tidak tersedia di perangkat ini.')
+      showToast(t('bill.clipboardUnavailable'))
       return
     }
 
@@ -178,9 +185,32 @@ export function CurrentBillPage({ onOpenSettings }: CurrentBillPageProps) {
     )
     try {
       await navigator.clipboard.writeText(recap)
-      showToast('Rekap grup berhasil disalin.')
+      showToast(t('bill.recapCopied'))
     } catch {
-      showToast('Gagal menyalin rekap grup.')
+      showToast(t('bill.recapCopyFailed'))
+    }
+  }
+
+  async function handleDeletePeriod() {
+    if (selectedPeriod?.id == null || isDeleting) {
+      return
+    }
+    const label = formatPeriodLabel(selectedPeriod.period_key, language)
+    if (!window.confirm(t('bill.deleteConfirm', { period: label }))) {
+      return
+    }
+
+    setIsDeleting(true)
+    try {
+      await deleteBillingPeriod(selectedPeriod.id)
+      setSelectedPeriodId(null)
+      showToast(t('bill.deleted'))
+    } catch (cause) {
+      showToast(
+        cause instanceof Error ? cause.message : t('bill.errorDelete'),
+      )
+    } finally {
+      setIsDeleting(false)
     }
   }
 
@@ -188,17 +218,17 @@ export function CurrentBillPage({ onOpenSettings }: CurrentBillPageProps) {
     <div className="space-y-4">
       <RetroCard className="p-3">
         <RetroSelect
-          label="Periode tagihan"
+          label={t('bill.period')}
           value={selectedPeriod?.id != null ? String(selectedPeriod.id) : ''}
           onChange={(event) => setSelectedPeriodId(Number(event.target.value))}
           disabled={periodList.length === 0}
         >
           {periodList.length === 0 ? (
-            <option value="">Belum ada periode</option>
+            <option value="">{t('bill.noPeriod')}</option>
           ) : (
             periodList.map((period) => (
               <option key={period.id} value={period.id}>
-                {formatPeriodLabel(period.period_key)}
+                {formatPeriodLabel(period.period_key, language)}
               </option>
             ))
           )}
@@ -210,7 +240,7 @@ export function CurrentBillPage({ onOpenSettings }: CurrentBillPageProps) {
           onClick={() => setCreatorOpen(true)}
         >
           <Plus size={16} strokeWidth={2} aria-hidden="true" />
-          Buat Tagihan Bulan Baru
+          {t('bill.createNew')}
         </RetroButton>
       </RetroCard>
 
@@ -220,11 +250,18 @@ export function CurrentBillPage({ onOpenSettings }: CurrentBillPageProps) {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-xs font-extrabold uppercase tracking-wide">
-                  Ringkasan {formatPeriodLabel(selectedPeriod.period_key)}
+                  {t('bill.summary', {
+                    period: formatPeriodLabel(
+                      selectedPeriod.period_key,
+                      language,
+                    ),
+                  })}
                 </p>
                 <p className="mt-1 text-xs font-medium">
-                  {selectedPeriod.member_count} penghuni •{' '}
-                  {formatRupiah(selectedPeriod.base_amount)}/orang
+                  {t('bill.splitLine', {
+                    count: selectedPeriod.member_count,
+                    amount: formatRupiah(selectedPeriod.base_amount),
+                  })}
                 </p>
               </div>
               <RetroBadge
@@ -234,14 +271,16 @@ export function CurrentBillPage({ onOpenSettings }: CurrentBillPageProps) {
                     : 'lunas'
                 }
               >
-                {selectedPeriod.status === 'open' ? 'BERJALAN' : 'SELESAI'}
+                {selectedPeriod.status === 'open'
+                  ? t('badge.running')
+                  : t('badge.finished')}
               </RetroBadge>
             </div>
 
             <div className="mt-3 grid grid-cols-2 gap-2">
               <div className="border-2 border-retro-black p-2">
                 <p className="text-[11px] font-extrabold uppercase tracking-wide">
-                  Total Tagihan ISP
+                  {t('bill.totalIsp')}
                 </p>
                 <p className="numeric mt-0.5 text-base font-bold">
                   {formatRupiah(selectedPeriod.total_bill)}
@@ -249,7 +288,7 @@ export function CurrentBillPage({ onOpenSettings }: CurrentBillPageProps) {
               </div>
               <div className="border-2 border-retro-black p-2">
                 <p className="text-[11px] font-extrabold uppercase tracking-wide">
-                  Terkumpul
+                  {t('bill.collected')}
                 </p>
                 <p className="numeric mt-0.5 text-base font-bold">
                   {formatRupiah(collected)}
@@ -257,7 +296,7 @@ export function CurrentBillPage({ onOpenSettings }: CurrentBillPageProps) {
               </div>
               <div className="border-2 border-retro-black p-2">
                 <p className="text-[11px] font-extrabold uppercase tracking-wide">
-                  Sisa Belum Bayar
+                  {t('bill.outstanding')}
                 </p>
                 <p className="numeric mt-0.5 text-base font-bold">
                   {formatRupiah(outstanding)}
@@ -265,7 +304,7 @@ export function CurrentBillPage({ onOpenSettings }: CurrentBillPageProps) {
               </div>
               <div className="border-2 border-retro-black p-2">
                 <p className="text-[11px] font-extrabold uppercase tracking-wide">
-                  Surplus Pembulatan
+                  {t('bill.surplus')}
                 </p>
                 <p className="numeric mt-0.5 text-base font-bold">
                   {formatRupiah(selectedPeriod.rounding_surplus)}
@@ -273,15 +312,36 @@ export function CurrentBillPage({ onOpenSettings }: CurrentBillPageProps) {
               </div>
             </div>
 
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <RetroButton
+                variant="neutral"
+                size="sm"
+                onClick={() => setEditOpen(true)}
+                disabled={isDeleting}
+              >
+                <Pencil size={14} strokeWidth={2} aria-hidden="true" />
+                {t('common.edit')}
+              </RetroButton>
+              <RetroButton
+                variant="danger"
+                size="sm"
+                onClick={handleDeletePeriod}
+                disabled={isDeleting}
+              >
+                <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
+                {t('common.delete')}
+              </RetroButton>
+            </div>
+
             <RetroButton
               variant="secondary"
               fullWidth
-              className="mt-3"
+              className="mt-2"
               onClick={handleCopyRecap}
               disabled={records.length === 0}
             >
               <Copy size={16} strokeWidth={2} aria-hidden="true" />
-              Salin Rekap Grup
+              {t('bill.copyRecap')}
             </RetroButton>
           </RetroCard>
 
@@ -289,17 +349,20 @@ export function CurrentBillPage({ onOpenSettings }: CurrentBillPageProps) {
             <RetroCard className="p-4">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-xs font-extrabold uppercase tracking-wide">
-                  Periode Selesai
+                  {t('bill.periodComplete')}
                 </p>
-                <RetroBadge variant="deposit">BACKUP</RetroBadge>
+                <RetroBadge variant="deposit">{t('badge.backup')}</RetroBadge>
               </div>
               <p className="mt-2 text-sm font-bold">
-                Jangan lupa backup data.
+                {t('bill.backupTitle')}
               </p>
               <p className="mt-1 text-xs font-medium">
-                Periode {formatPeriodLabel(selectedPeriod.period_key)} sudah
-                selesai. Simpan salinan JSON agar deposit dan riwayat tetap
-                aman.
+                {t('bill.backupBody', {
+                  period: formatPeriodLabel(
+                    selectedPeriod.period_key,
+                    language,
+                  ),
+                })}
               </p>
               {onOpenSettings ? (
                 <RetroButton
@@ -309,7 +372,7 @@ export function CurrentBillPage({ onOpenSettings }: CurrentBillPageProps) {
                   onClick={onOpenSettings}
                 >
                   <Download size={16} strokeWidth={2} aria-hidden="true" />
-                  Buka Pengaturan Backup
+                  {t('bill.openBackupSettings')}
                 </RetroButton>
               ) : null}
             </RetroCard>
@@ -331,7 +394,7 @@ export function CurrentBillPage({ onOpenSettings }: CurrentBillPageProps) {
                   aria-pressed={filter === option.key}
                   onClick={() => setFilter(option.key)}
                 >
-                  <span>{option.label}</span>
+                  <span>{t(option.labelKey)}</span>
                   <span className="numeric">{count}</span>
                 </RetroButton>
               )
@@ -351,16 +414,16 @@ export function CurrentBillPage({ onOpenSettings }: CurrentBillPageProps) {
             ))}
             {visibleRecords.length === 0 ? (
               <RetroCard className="p-4 text-sm font-medium">
-                Tidak ada penghuni pada filter ini.
+                {t('bill.emptyFilter')}
               </RetroCard>
             ) : null}
           </div>
         </>
       ) : (
         <RetroCard className="p-4">
-          <p className="text-sm font-bold">Belum ada tagihan.</p>
+          <p className="text-sm font-bold">{t('bill.emptyTitle')}</p>
           <p className="mt-1 text-xs font-medium">
-            Buat tagihan bulanan pertama setelah menambahkan penghuni aktif.
+            {t('bill.emptyBody')}
           </p>
         </RetroCard>
       )}
@@ -380,6 +443,15 @@ export function CurrentBillPage({ onOpenSettings }: CurrentBillPageProps) {
         />
       ) : null}
 
+      {editOpen && selectedPeriod ? (
+        <PeriodEditSheet
+          key={selectedPeriod.id ?? selectedPeriod.period_key}
+          open
+          onClose={() => setEditOpen(false)}
+          period={selectedPeriod}
+        />
+      ) : null}
+
       {activeRecord ? (
         <PaymentBottomSheet
           open
@@ -392,7 +464,7 @@ export function CurrentBillPage({ onOpenSettings }: CurrentBillPageProps) {
       {toast ? (
         <div
           role="status"
-          className="fixed inset-x-4 bottom-24 z-50 mx-auto max-w-md border-2 border-retro-black bg-retro-green px-4 py-3 text-sm font-bold text-retro-black shadow-retro-card"
+          className="fixed inset-x-4 bottom-24 z-50 mx-auto max-w-md border-2 border-retro-black bg-retro-green px-4 py-3 text-sm font-bold text-retro-black shadow-none"
         >
           {toast}
         </div>

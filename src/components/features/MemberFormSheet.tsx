@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { RetroBottomSheet } from '../ui/RetroBottomSheet.tsx'
 import { RetroButton } from '../ui/RetroButton.tsx'
 import { RetroInput } from '../ui/RetroInput.tsx'
+import { useLanguage } from '../../hooks/useLanguage.ts'
 import { addMember, updateMember } from '../../services/memberService.ts'
 import type { Member } from '../../types/models.ts'
 
@@ -16,6 +17,7 @@ export function MemberFormSheet({
   onClose,
   member,
 }: MemberFormSheetProps) {
+  const { t } = useLanguage()
   const [name, setName] = useState(member?.name ?? '')
   const [roomNumber, setRoomNumber] = useState(member?.room_number ?? '')
   const [phone, setPhone] = useState(member?.phone ?? '')
@@ -45,7 +47,7 @@ export function MemberFormSheet({
       onClose()
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : 'Gagal menyimpan penghuni.',
+        cause instanceof Error ? cause.message : t('memberForm.error'),
       )
     } finally {
       setIsSaving(false)
@@ -59,7 +61,7 @@ export function MemberFormSheet({
       onClick={handleSave}
       disabled={isSaving}
     >
-      {isSaving ? 'Menyimpan...' : 'Simpan Penghuni'}
+      {isSaving ? t('common.saving') : t('memberForm.save')}
     </RetroButton>
   )
 
@@ -67,47 +69,51 @@ export function MemberFormSheet({
     <RetroBottomSheet
       open={open}
       onClose={onClose}
-      title={member ? 'Ubah Penghuni' : 'Tambah Penghuni'}
-      description="Data penghuni tersimpan lokal di perangkat ini."
+      title={member ? t('memberForm.editTitle') : t('memberForm.addTitle')}
+      description={t('memberForm.description')}
       footer={footer}
     >
       <div className="space-y-4">
         <RetroInput
-          label="Nama penghuni"
+          label={t('memberForm.name')}
           value={name}
           onChange={(event) => setName(event.target.value)}
-          placeholder="Contoh: Andi"
+          placeholder={t('memberForm.namePlaceholder')}
         />
 
         <RetroInput
-          label="Nomor kamar"
+          label={t('memberForm.room')}
           value={roomNumber}
           onChange={(event) => setRoomNumber(event.target.value)}
-          placeholder="Contoh: Kamar 04"
+          placeholder={t('memberForm.roomPlaceholder')}
         />
 
         <RetroInput
-          label="Nomor WhatsApp"
+          label={t('memberForm.phone')}
           type="tel"
           inputMode="tel"
           value={phone}
           onChange={(event) => setPhone(event.target.value)}
           placeholder="0812-3456-789"
-          hint="Nomor dinormalisasi otomatis ke format 628xxx."
+          hint={t('memberForm.phoneHint')}
         />
 
         <div>
           <p className="mb-1 text-xs font-extrabold uppercase tracking-wide">
-            Status penghuni
+            {t('memberForm.status')}
           </p>
-          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Status penghuni">
+          <div
+            className="grid grid-cols-2 gap-2"
+            role="group"
+            aria-label={t('memberForm.status')}
+          >
             <RetroButton
               variant={isActive ? 'primary' : 'neutral'}
               size="sm"
               aria-pressed={isActive}
               onClick={() => setIsActive(true)}
             >
-              Aktif
+              {t('memberForm.active')}
             </RetroButton>
             <RetroButton
               variant={isActive ? 'neutral' : 'secondary'}
@@ -115,7 +121,7 @@ export function MemberFormSheet({
               aria-pressed={!isActive}
               onClick={() => setIsActive(false)}
             >
-              Nonaktif
+              {t('memberForm.inactive')}
             </RetroButton>
           </div>
         </div>

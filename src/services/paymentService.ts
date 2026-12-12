@@ -215,3 +215,167 @@ export async function resetPaymentRecord(
     return updated
   })
 }
+
+function resolveStatusForAmounts(
+  baseAmount: number,
+  creditApplied: number,
+  amountPaid: number,
+  current: PaymentStatus,
+): PaymentStatus {
+  if (current === 'exempt') {
+    return 'exempt'
+  }
+  const settled = creditApplied + amountPaid
+  if (settled >= baseAmount) {
+    return 'paid'
+  }
+  if (settled > 0) {
+    return 'partial'
+  }
+  return 'unpaid'
+}
+
+async function syncPeriodSummary(periodId: number): Promise<void> {
+  const period = await db.billing_periods.get(periodId)
+  if (!period) {
+    return
+  }
+
+  const records = await db.payment_records
+    .where('period_id')
+    .equals(periodId)
+    .toArray()
+  const totalBases = records.reduce(
+    (total, record) => total + record.base_amount,
+    0,
+  )
+  const allSettled =
+    records.length > 0 &&
+    records.every(
+      (record) => record.status === 'paid' || record.status === 'exempt',
+    )
+  const now = new Date().toISOString()
+
+  await db.billing_periods.update(periodId, {
+    member_count: records.length,
+    rounding_surplus: Math.max(0, totalBases - period.total_bill),
+    status: allSettled ? 'closed' : 'open',
+    closed_at: allSettled ? (period.closed_at ?? now) : null,
+  })
+}
+
+/**
+ * Adjusts one record's base bill (individual/prorata change). Deposit credit
+ * is capped at the new base amount, and overpayment or refund is reconciled
+ * against the member balance before the parent period is recalculated.
+ */
+export async function updateRecordBaseAmount(
+  recordId: number,
+  newBaseAmount: number,
+): Promise<PaymentRecord> {
+  assertNonNegativeInteger(
+    newBaseAmount,
+    'Tagihan dasar harus berupa bilangan bulat tidak negatif.',
+  )
+
+  return db.transaction(
+    'rw',
+    db.payment_records,
+    db.members,
+    db.billing_periods,
+    async () => {
+      const record = await db.payment_records.get(recordId)
+      if (!record) {
+        throw new Error('Catatan pembayaran tidak ditemukan.')
+      }
+
+      const member = await db.members.get(record.member_id)
+      if (!member) {
+        throw new Error('Penghuni tidak ditemukan.')
+      }
+
+      const creditApplied = Math.min(record.credit_applied, newBaseAmount)
+      const creditRefund = record.credit_applied - creditApplied
+      const newDue = Math.max(0, newBaseAmount - creditApplied)
+      const overpayment = Math.max(0, record.amount_paid - newDue)
+      const keepAsDeposit = record.change_returned === 0
+      const carriedForward = keepAsDeposit ? overpayment : 0
+      const changeReturned = keepAsDeposit ? 0 : overpayment
+      const creditDelta =
+        creditRefund + carriedForward - record.carried_forward
+
+      const nextBalance = member.credit_balance + creditDelta
+      if (nextBalance < 0) {
+        throw new Error(
+          'Saldo deposit penghuni tidak cukup untuk mengubah tagihan ini.',
+        )
+      }
+
+      const status = resolveStatusForAmounts(
+        newBaseAmount,
+        creditApplied,
+        record.amount_paid,
+        record.status,
+      )
+      const now = new Date().toISOString()
+      const updated: PaymentRecord = {
+        ...record,
+        base_amount: newBaseAmount,
+        credit_applied: creditApplied,
+        carried_forward: carriedForward,
+        change_returned: changeReturned,
+        status,
+        paid_at:
+          status === 'paid'
+            ? (record.paid_at ?? now)
+            : status === 'unpaid' &&
+                record.amount_paid === 0 &&
+                creditApplied === 0
+              ? null
+              : record.paid_at,
+        updated_at: now,
+      }
+
+      await db.payment_records.put(updated)
+      if (creditDelta !== 0) {
+        await db.members.update(record.member_id, {
+          credit_balance: nextBalance,
+        })
+      }
+
+      await syncPeriodSummary(record.period_id)
+      return updated
+    },
+  )
+}
+
+/**
+ * Removes a resident's record from a period. Deposit credit that was applied
+ * is refunded, carried-forward overpayment is rolled back, and the parent
+ * period's count, surplus, and status are recalculated.
+ */
+export async function removeRecordFromPeriod(recordId: number): Promise<void> {
+  await db.transaction(
+    'rw',
+    db.payment_records,
+    db.members,
+    db.billing_periods,
+    async () => {
+      const record = await db.payment_records.get(recordId)
+      if (!record) {
+        throw new Error('Catatan pembayaran tidak ditemukan.')
+      }
+
+      const member = await db.members.get(record.member_id)
+      if (member) {
+        const delta = record.credit_applied - record.carried_forward
+        await db.members.update(record.member_id, {
+          credit_balance: Math.max(0, member.credit_balance + delta),
+        })
+      }
+
+      await db.payment_records.delete(recordId)
+      await syncPeriodSummary(record.period_id)
+    },
+  )
+}

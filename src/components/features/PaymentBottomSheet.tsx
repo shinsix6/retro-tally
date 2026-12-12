@@ -3,10 +3,14 @@ import { RetroBottomSheet } from '../ui/RetroBottomSheet.tsx'
 import { RetroButton } from '../ui/RetroButton.tsx'
 import { RetroInput } from '../ui/RetroInput.tsx'
 import { RetroBadge } from '../ui/RetroBadge.tsx'
+import { useLanguage } from '../../hooks/useLanguage.ts'
+import type { TranslationKey } from '../../i18n/translations.ts'
 import { formatRupiah } from '../../services/formatters.ts'
 import {
   recordCustomPayment,
+  removeRecordFromPeriod,
   resetPaymentRecord,
+  updateRecordBaseAmount,
 } from '../../services/paymentService.ts'
 import type { OverpaymentAction } from '../../services/paymentService.ts'
 import type {
@@ -24,11 +28,11 @@ export interface PaymentBottomSheetProps {
 
 const PAYMENT_METHODS: ReadonlyArray<{
   value: PaymentMethod
-  label: string
+  labelKey: TranslationKey
 }> = [
-  { value: 'transfer', label: 'Transfer' },
-  { value: 'cash', label: 'Cash' },
-  { value: 'qris', label: 'QRIS' },
+  { value: 'transfer', labelKey: 'method.transfer' },
+  { value: 'cash', labelKey: 'method.cash' },
+  { value: 'qris', labelKey: 'method.qris' },
 ]
 
 function ceilToStep(value: number, step: number): number {
@@ -44,6 +48,10 @@ export function PaymentBottomSheet({
   record,
   member,
 }: PaymentBottomSheetProps) {
+  const { t } = useLanguage()
+  const [baseBill, setBaseBill] = useState(() =>
+    record ? String(record.base_amount) : '',
+  )
   const [amount, setAmount] = useState(() => {
     if (!record) {
       return ''
@@ -64,7 +72,13 @@ export function PaymentBottomSheet({
     return null
   }
 
-  const due = Math.max(record.base_amount - record.credit_applied, 0)
+  const parsedBase = Number.parseInt(baseBill, 10)
+  const baseValue =
+    Number.isFinite(parsedBase) && parsedBase >= 0
+      ? parsedBase
+      : record.base_amount
+  const previewCredit = Math.min(record.credit_applied, baseValue)
+  const due = Math.max(0, baseValue - previewCredit)
   const parsedAmount = Number.parseInt(amount, 10)
   const amountPaid = Number.isFinite(parsedAmount) && parsedAmount > 0
     ? parsedAmount
@@ -74,8 +88,8 @@ export function PaymentBottomSheet({
   const isUnderpaying = difference < 0
 
   const chipValues = [
-    { label: 'Pas', value: due },
-    { label: 'Bulat 5rb', value: ceilToStep(due, 5000) },
+    { label: t('chip.exact'), value: due },
+    { label: t('chip.round5k'), value: ceilToStep(due, 5000) },
     { label: 'Rp50.000', value: 50000 },
     { label: 'Rp100.000', value: 100000 },
   ].filter(
@@ -91,6 +105,9 @@ export function PaymentBottomSheet({
     setIsSaving(true)
     setError(null)
     try {
+      if (baseValue !== record.base_amount) {
+        await updateRecordBaseAmount(record.id, baseValue)
+      }
       await recordCustomPayment({
         recordId: record.id,
         amount_paid: amountPaid,
@@ -101,7 +118,7 @@ export function PaymentBottomSheet({
       onClose()
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : 'Gagal menyimpan pembayaran.',
+        cause instanceof Error ? cause.message : t('payment.errorSave'),
       )
     } finally {
       setIsSaving(false)
@@ -112,7 +129,7 @@ export function PaymentBottomSheet({
     if (record == null || record.id == null) {
       return
     }
-    if (!window.confirm('Reset status pembayaran penghuni ini?')) {
+    if (!window.confirm(t('payment.resetConfirm'))) {
       return
     }
 
@@ -123,7 +140,29 @@ export function PaymentBottomSheet({
       onClose()
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : 'Gagal mereset pembayaran.',
+        cause instanceof Error ? cause.message : t('payment.errorReset'),
+      )
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  async function handleRemove() {
+    if (record == null || record.id == null) {
+      return
+    }
+    if (!window.confirm(t('payment.removeConfirm'))) {
+      return
+    }
+
+    setIsSaving(true)
+    setError(null)
+    try {
+      await removeRecordFromPeriod(record.id)
+      onClose()
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : t('payment.errorRemove'),
       )
     } finally {
       setIsSaving(false)
@@ -138,16 +177,26 @@ export function PaymentBottomSheet({
         onClick={handleSave}
         disabled={isSaving}
       >
-        {isSaving ? 'Menyimpan...' : 'Simpan Pembayaran'}
+        {isSaving ? t('common.saving') : t('payment.save')}
       </RetroButton>
-      <RetroButton
-        variant="danger"
-        fullWidth
-        onClick={handleReset}
-        disabled={isSaving}
-      >
-        Reset Status
-      </RetroButton>
+      <div className="grid grid-cols-2 gap-2">
+        <RetroButton
+          variant="neutral"
+          size="sm"
+          onClick={handleReset}
+          disabled={isSaving}
+        >
+          {t('payment.reset')}
+        </RetroButton>
+        <RetroButton
+          variant="danger"
+          size="sm"
+          onClick={handleRemove}
+          disabled={isSaving}
+        >
+          {t('payment.remove')}
+        </RetroButton>
+      </div>
     </div>
   )
 
@@ -155,29 +204,40 @@ export function PaymentBottomSheet({
     <RetroBottomSheet
       open={open}
       onClose={onClose}
-      title="Pembayaran"
+      title={t('payment.title')}
       description={`${member.name}${member.room_number ? ` • ${member.room_number}` : ''}`}
       footer={footer}
     >
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
-          <span>Tagihan</span>
+          <span>{t('payment.bill')}</span>
           <span className="numeric text-right font-bold">
             {formatRupiah(record.base_amount)}
           </span>
-          <span>Potong deposit</span>
+          <span>{t('payment.creditApplied')}</span>
           <span className="numeric text-right font-bold">
             -{formatRupiah(record.credit_applied)}
           </span>
-          <span className="font-bold">Perlu dibayar</span>
+          <span className="font-bold">{t('payment.due')}</span>
           <span className="numeric text-right font-bold">
             {formatRupiah(due)}
           </span>
         </div>
 
+        <RetroInput
+          label={t('payment.baseBill')}
+          type="number"
+          inputMode="numeric"
+          min={0}
+          step={1}
+          value={baseBill}
+          onChange={(event) => setBaseBill(event.target.value)}
+          hint={t('payment.baseBillHint')}
+        />
+
         <div>
           <p className="mb-2 text-xs font-extrabold uppercase tracking-wide">
-            Nominal cepat
+            {t('payment.quickAmounts')}
           </p>
           <div className="grid grid-cols-2 gap-2">
             {chipValues.map((chip) => (
@@ -195,31 +255,33 @@ export function PaymentBottomSheet({
         </div>
 
         <RetroInput
-          label="Nominal pembayaran"
+          label={t('payment.amount')}
           type="number"
           inputMode="numeric"
           min={0}
           step={1}
           value={amount}
           onChange={(event) => setAmount(event.target.value)}
-          hint="Masukkan total uang yang diterima."
+          hint={t('payment.amountHint')}
         />
 
-        <div className="border-2 border-retro-black p-3">
+        <div className="border-2 border-retro-black p-3 shadow-none">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold uppercase tracking-wide">
               {isOverpaying
-                ? 'Kelebihan bayar'
+                ? t('payment.overpaid')
                 : isUnderpaying
-                  ? 'Kurang bayar'
-                  : 'Pembayaran pas'}
+                  ? t('payment.underpaid')
+                  : t('payment.exact')}
             </span>
             {isOverpaying ? (
-              <RetroBadge variant="deposit">Lebih</RetroBadge>
+              <RetroBadge variant="deposit">{t('badge.over')}</RetroBadge>
             ) : isUnderpaying ? (
-              <RetroBadge variant="belum-bayar">Kurang</RetroBadge>
+              <RetroBadge variant="belum-bayar">
+                {t('badge.short')}
+              </RetroBadge>
             ) : (
-              <RetroBadge variant="lunas">Pas</RetroBadge>
+              <RetroBadge variant="lunas">{t('badge.exact')}</RetroBadge>
             )}
           </div>
           <p className="numeric mt-1 text-lg font-bold">
@@ -227,7 +289,11 @@ export function PaymentBottomSheet({
           </p>
 
           {isOverpaying ? (
-            <div className="mt-3 space-y-2" role="radiogroup" aria-label="Tindakan kelebihan bayar">
+            <div
+              className="mt-3 space-y-2"
+              role="radiogroup"
+              aria-label={t('payment.overpaymentAria')}
+            >
               <RetroButton
                 variant={
                   overpaymentAction === 'carried_forward'
@@ -240,7 +306,7 @@ export function PaymentBottomSheet({
                 aria-checked={overpaymentAction === 'carried_forward'}
                 onClick={() => setOverpaymentAction('carried_forward')}
               >
-                Simpan jadi deposit bulan depan
+                {t('payment.saveAsDeposit')}
               </RetroButton>
               <RetroButton
                 variant={
@@ -252,7 +318,7 @@ export function PaymentBottomSheet({
                 aria-checked={overpaymentAction === 'returned'}
                 onClick={() => setOverpaymentAction('returned')}
               >
-                Kembalian sudah dikasih
+                {t('payment.changeReturned')}
               </RetroButton>
             </div>
           ) : null}
@@ -260,7 +326,7 @@ export function PaymentBottomSheet({
 
         <div>
           <p className="mb-2 text-xs font-extrabold uppercase tracking-wide">
-            Metode pembayaran
+            {t('payment.method')}
           </p>
           <div className="grid grid-cols-3 gap-2">
             {PAYMENT_METHODS.map((option) => (
@@ -270,17 +336,17 @@ export function PaymentBottomSheet({
                 size="sm"
                 onClick={() => setMethod(option.value)}
               >
-                {option.label}
+                {t(option.labelKey)}
               </RetroButton>
             ))}
           </div>
         </div>
 
         <RetroInput
-          label="Catatan (opsional)"
+          label={t('payment.notes')}
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
-          placeholder="Contoh: dibayar tunai"
+          placeholder={t('payment.notesPlaceholder')}
         />
 
         {error ? (

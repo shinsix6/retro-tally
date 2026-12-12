@@ -35,7 +35,7 @@ export function RetroButton({
     <button
       type={type}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-none border-2 border-retro-black font-bold tracking-wide shadow-retro-control transition-transform',
+        'inline-flex items-center justify-center gap-2 rounded-none border-2 border-retro-black font-bold tracking-wide shadow-[2px_2px_0px_#211951] transition-transform',
         'active:translate-x-[2px] active:translate-y-[2px] active:shadow-none',
         'disabled:pointer-events-none disabled:border-retro-black disabled:bg-retro-white disabled:text-retro-black disabled:shadow-none',
         'motion-reduce:transition-none',

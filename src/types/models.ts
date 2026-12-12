@@ -1,3 +1,5 @@
+import type { Language } from '../i18n/translations.ts'
+
 export type RoundingStep = 100 | 500 | 1000
 
 export type PaymentMethod = 'transfer' | 'cash' | 'qris'
@@ -52,6 +54,7 @@ export interface AppSetting {
   default_bill: number // Default monthly ISP bill in IDR
   rounding_step: RoundingStep
   payment_account: string // Bank/e-wallet details shown to members
+  language: Language // Interface language (id default, en optional)
   last_backup_at: string | null // ISO 8601 timestamp
 }
 

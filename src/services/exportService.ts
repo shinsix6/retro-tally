@@ -1,5 +1,7 @@
 import { db } from '../db/database.ts'
 import { SETTINGS_ID } from '../db/seed.ts'
+import type { Language } from '../i18n/translations.ts'
+import { createTranslator } from '../i18n/translations.ts'
 import type {
   AppSetting,
   BackupPayload,
@@ -16,31 +18,67 @@ export const BACKUP_VERSION = 1
 const CSV_MIME_TYPE = 'text/csv;charset=utf-8'
 const JSON_MIME_TYPE = 'application/json;charset=utf-8'
 
-const CSV_HEADERS = [
-  'Nama',
-  'Kamar',
-  'Tagihan',
-  'Potong Deposit',
-  'Dibayar',
-  'Deposit Bulan Depan',
-  'Kembalian',
-  'Status',
-  'Metode',
-  'Catatan',
-  'Tanggal Bayar',
-] as const
-
-const STATUS_LABELS: Record<PaymentStatus, string> = {
-  unpaid: 'BELUM BAYAR',
-  partial: 'SEBAGIAN',
-  paid: 'LUNAS',
-  exempt: 'DIBEBASKAN',
+const CSV_HEADERS: Record<Language, readonly string[]> = {
+  id: [
+    'Nama',
+    'Kamar',
+    'Tagihan',
+    'Potong Deposit',
+    'Dibayar',
+    'Deposit Bulan Depan',
+    'Kembalian',
+    'Status',
+    'Metode',
+    'Catatan',
+    'Tanggal Bayar',
+  ],
+  en: [
+    'Name',
+    'Room',
+    'Bill',
+    'Credit Applied',
+    'Paid',
+    'Next Month Deposit',
+    'Change Returned',
+    'Status',
+    'Method',
+    'Notes',
+    'Paid At',
+  ],
 }
 
-const METHOD_LABELS: Record<PaymentMethod, string> = {
-  transfer: 'Transfer',
-  cash: 'Cash',
-  qris: 'QRIS',
+const STATUS_LABELS: Record<
+  Language,
+  Record<PaymentStatus, string>
+> = {
+  id: {
+    unpaid: 'BELUM BAYAR',
+    partial: 'SEBAGIAN',
+    paid: 'LUNAS',
+    exempt: 'DIBEBASKAN',
+  },
+  en: {
+    unpaid: 'UNPAID',
+    partial: 'PARTIAL',
+    paid: 'PAID',
+    exempt: 'EXEMPT',
+  },
+}
+
+const METHOD_LABELS: Record<
+  Language,
+  Record<PaymentMethod, string>
+> = {
+  id: {
+    transfer: 'Transfer',
+    cash: 'Cash',
+    qris: 'QRIS',
+  },
+  en: {
+    transfer: 'Transfer',
+    cash: 'Cash',
+    qris: 'QRIS',
+  },
 }
 
 const PAYMENT_STATUSES: readonly PaymentStatus[] = [
@@ -89,7 +127,9 @@ export function exportPeriodToCsv(
   period: BillingPeriod,
   records: PaymentRecord[],
   members: Member[] = [],
+  language: Language = 'id',
 ): void {
+  const t = createTranslator(language)
   const memberById = new Map<number, Member>()
   for (const member of members) {
     if (member.id != null) {
@@ -104,19 +144,20 @@ export function exportPeriodToCsv(
   })
 
   const rows: ReadonlyArray<ReadonlyArray<string | number>> = [
-    CSV_HEADERS,
+    CSV_HEADERS[language],
     ...sorted.map((record) => {
       const member = memberById.get(record.member_id)
       return [
-        member?.name ?? `Penghuni #${record.member_id}`,
+        member?.name ??
+          t('format.residentFallback', { id: record.member_id }),
         member?.room_number ?? '',
         record.base_amount,
         record.credit_applied,
         record.amount_paid,
         record.carried_forward,
         record.change_returned,
-        STATUS_LABELS[record.status],
-        record.method ? METHOD_LABELS[record.method] : '',
+        STATUS_LABELS[language][record.status],
+        record.method ? METHOD_LABELS[language][record.method] : '',
         record.notes,
         record.paid_at ?? '',
       ]
@@ -303,6 +344,17 @@ function readPaymentMethod(
   return value as PaymentMethod
 }
 
+function readLanguage(source: JsonObject, context: string): Language {
+  const value = source.language
+  if (value === undefined) {
+    return 'id'
+  }
+  if (value !== 'id' && value !== 'en') {
+    invalid(`${context}.language tidak dikenal.`)
+  }
+  return value
+}
+
 function validateMember(value: unknown, index: number): Member {
   const context = `members[${index}]`
   const source = asObject(value, context)
@@ -390,6 +442,7 @@ function validateSettings(value: unknown, index: number): AppSetting {
     default_bill: readInteger(source, 'default_bill', context),
     rounding_step: readRoundingStep(source, 'rounding_step', context),
     payment_account: readString(source, 'payment_account', context),
+    language: readLanguage(source, context),
     last_backup_at: readNullableString(source, 'last_backup_at', context),
   }
 }

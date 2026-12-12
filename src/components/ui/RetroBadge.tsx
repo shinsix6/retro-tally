@@ -1,4 +1,6 @@
 import type { ComponentProps } from 'react'
+import type { TranslationKey } from '../../i18n/translations.ts'
+import { useLanguage } from '../../hooks/useLanguage.ts'
 import { cn } from './cn.ts'
 
 export type RetroBadgeVariant =
@@ -10,27 +12,27 @@ export type RetroBadgeVariant =
 
 const VARIANT_STYLES: Record<
   RetroBadgeVariant,
-  { className: string; label: string }
+  { className: string; labelKey: TranslationKey }
 > = {
   lunas: {
     className: 'bg-retro-green text-retro-black',
-    label: 'LUNAS',
+    labelKey: 'badge.paid',
   },
   'belum-bayar': {
     className: 'bg-retro-white text-retro-black',
-    label: 'BELUM BAYAR',
+    labelKey: 'badge.unpaid',
   },
   'potong-deposit': {
     className: 'bg-retro-blue text-retro-white',
-    label: 'POTONG DEPOSIT',
+    labelKey: 'badge.creditApplied',
   },
   dibebaskan: {
     className: 'bg-retro-black text-retro-white',
-    label: 'DIBEBASKAN',
+    labelKey: 'badge.exempt',
   },
   deposit: {
     className: 'bg-retro-blue text-retro-white',
-    label: 'DEPOSIT',
+    labelKey: 'badge.deposit',
   },
 }
 
@@ -44,18 +46,19 @@ export function RetroBadge({
   children,
   ...props
 }: RetroBadgeProps) {
+  const { t } = useLanguage()
   const style = VARIANT_STYLES[variant]
 
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-none border-2 border-retro-black px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide',
+        'inline-flex items-center rounded-none border-2 border-retro-black px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide shadow-none',
         style.className,
         className,
       )}
       {...props}
     >
-      {children ?? style.label}
+      {children ?? t(style.labelKey)}
     </span>
   )
 }

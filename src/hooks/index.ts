@@ -1,4 +1,6 @@
 export { useSettings } from './useSettings.ts'
+export { useLanguage } from './useLanguage.ts'
+export type { UseLanguageResult } from './useLanguage.ts'
 export { useMembers } from './useMembers.ts'
 export { useBillingPeriods } from './useBillingPeriods.ts'
 export { usePaymentRecords, useAllPaymentRecords } from './usePaymentRecords.ts'

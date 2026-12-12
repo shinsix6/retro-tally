@@ -24,15 +24,13 @@ All UI elements use four locked colors:
 ### 2.2 Component Styling Rules
 - **Corner Radius:** Sharp `0px` (`rounded-none`) across cards, buttons, badges, inputs, and bottom sheets for an authentic retro desktop/print aesthetic.
 - **Borders:** Uniform `2px solid #211951` on all interactive and container elements.
-- **Elevation:** Hard offset shadows in `#211951`:
-  - Cards & Summary Panels: `4px 4px 0px #211951`
-  - Buttons & Active Controls: `2px 2px 0px #211951` (shifts `translate(2px, 2px)` with `shadow-none` on `:active`)
-  - Bottom Sheet Drawer: Top border `3px solid #211951`, solid `#F0F3FF` surface, solid `#211951` backdrop overlay (`opacity-80` allowed ONLY on modal backdrop).
-- **Status Badge Matrix (Solid Fills Only):**
-  - `LUNAS`: `bg-[#15F5BA] text-[#211951] border-2 border-[#211951]`
-  - `BELUM BAYAR`: `bg-[#F0F3FF] text-[#211951] border-2 border-[#211951]`
-  - `POTONG DEPOSIT`: `bg-[#836FFF] text-[#F0F3FF] border-2 border-[#211951]`
-  - `DIBEBASKAN`: `bg-[#211951] text-[#F0F3FF] border-2 border-[#211951]`
+- **Elevation:** Only action buttons are elevated. Buttons use a hard `2px 2px 0px #211951` shadow and shift `translate(2px, 2px)` with `shadow-none` on `:active`. Cards, summary panels, badges, inputs, selects, navigation bars, bottom sheets, toasts, and all other containers use `shadow-none`. No `4px` surface shadow, soft drop shadow, or blur is permitted.
+- **Bottom Sheet Drawer:** Top border `3px solid #211951`, solid `#F0F3FF` surface, `shadow-none`, solid `#211951` backdrop overlay (`opacity-80` allowed ONLY on modal backdrop).
+- **Status Badge Matrix (Solid Fills Only, localized):**
+  - `LUNAS` / `PAID`: `bg-[#15F5BA] text-[#211951] border-2 border-[#211951]`
+  - `BELUM BAYAR` / `UNPAID`: `bg-[#F0F3FF] text-[#211951] border-2 border-[#211951]`
+  - `POTONG DEPOSIT` / `CREDIT APPLIED`: `bg-[#836FFF] text-[#F0F3FF] border-2 border-[#211951]`
+  - `DIBEBASKAN` / `EXEMPT`: `bg-[#211951] text-[#F0F3FF] border-2 border-[#211951]`
 
 ### 2.3 Mobile Navigation Layout
 - **Top Bar (`bg-[#836FFF] text-[#F0F3FF] border-b-2 border-[#211951]`):** Displays Kos Name, Offline/Ready indicator badge (`bg-[#15F5BA] text-[#211951]`), and quick period selector.
@@ -42,6 +40,12 @@ All UI elements use four locked colors:
   2. `Penghuni` (Active/Inactive Member Directory & Credit Balances)
   3. `Riwayat` (Past Billing Periods & Cumulative Rounding Surplus)
   4. `Pengaturan` (Default Bill, Rounding Step, Payment Info, CSV/JSON Backup)
+
+### 2.4 Localization (Bahasa Indonesia / English)
+- `AppSetting.language` stores `'id' | 'en'` and defaults to `'id'`.
+- All navigation tabs, screen labels, buttons, status badges, validation copy, WhatsApp reminder/recap templates, and CSV headers are sourced from `src/i18n/translations.ts` via the `useLanguage` hook.
+- `SettingsPage` exposes a Language selector (`Bahasa Indonesia` / `English`) that persists immediately to Dexie `settings`.
+- Month and date labels follow the active language (`Desember 2026` vs `December 2026`), while Rupiah amounts keep IDR formatting.
 
 ---
 

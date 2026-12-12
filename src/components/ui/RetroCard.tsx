@@ -7,7 +7,7 @@ export function RetroCard({ className, ...props }: RetroCardProps) {
   return (
     <div
       className={cn(
-        'rounded-none border-2 border-retro-black bg-retro-white shadow-retro-card',
+        'rounded-none border-2 border-retro-black bg-retro-white shadow-none',
         className,
       )}
       {...props}
