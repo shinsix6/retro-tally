@@ -28,7 +28,11 @@
       "Shell(firefox:*)",
       "Shell(mkdir:*)",
       "Shell(cd /tmp/commandcode-1000/-home-shinsix6-Projects-Small-Project-wifi-management-app/97a44391-058a-4ae1-972f-8158ac82d24b/scratchpad && rm -f dbcheck.png && firefox --headless --no-remote --profile \"$PWD/ffprofile\" --screenshot \"$PWD/dbcheck.png\" http://localhost:5199/dbcheck.html 2>/dev/null; ls -la dbcheck.png)",
-      "Shell(node -e ' const http = require(\"http\") http.createServer((req, res) => { console.log(decodeURIComponent(req.url.slice(\"/log?\".length))) res.writeHead(200, { \"Access-Control-Allow-Origin\": \"*\" }) res.end(\"ok\") }).listen(5200, () => console.log(\"listener ready\")) ')"
+      "Shell(node -e ' const http = require(\"http\") http.createServer((req, res) => { console.log(decodeURIComponent(req.url.slice(\"/log?\".length))) res.writeHead(200, { \"Access-Control-Allow-Origin\": \"*\" }) res.end(\"ok\") }).listen(5200, () => console.log(\"listener ready\")) ')",
+      "Shell(node -e \"import('lucide-react').then(m => { const want=['Wifi','WifiOff','Receipt','Users','History','Settings','X','ChevronDown','Database','CircleUser','ScrollText']; console.log(m.default?.version ?? ''); for (const n of want) console.log(n, typeof m[n]); })\")",
+      "Shell(node -e import('lucide-react').then(m => { for (const n of ['CircleAlert','AlertCircle','ChevronDown','X']) console.log(n, typeof m[n]); }))",
+      "Shell(CSS=$(ls dist/assets/index-*.css); for c in 'shadow-retro-card' 'shadow-retro-control' 'bg-retro-blue' 'bg-retro-green' 'border-t-\\[3px\\]' 'max-h-\\[90svh\\]' 'last:border-r-0' 'active:translate-x-\\[2px\\]'; do printf '%-32s ' \"$c\"; grep -c -- \"$c\" \"$CSS\" || true; done; echo '--- distinct colors in built css ---'; grep -oE '#[0-9a-fA-F]{3,8}' \"$CSS\" | sort -u)",
+      "Shell(CSS=$(ls dist/assets/index-*.css); for c in '90svh' 'border-t-\\\\\\[3px\\\\\\]' 'max-h-\\\\\\[90svh\\\\\\]' 'last\\\\:border-r-0' 'active\\\\:translate-x-\\\\\\[2px\\\\\\]' 'disabled\\\\:shadow-none'; do printf '%-36s ' \"$c\"; grep -o \"$c\" \"$CSS\" | head -1 || echo MISSING; done; echo '--- context for stray colors ---'; grep -oE '.{80}(#9ca3af|#93c5fd80).{80}' \"$CSS\")"
     ],
     "deny": [],
     "defaultMode": "default"

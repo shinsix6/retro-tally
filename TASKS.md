@@ -38,12 +38,12 @@
 ---
 
 ## Phase 4: Consistent Retro UI Kit (`src/components/ui/`)
-- [ ] **4.1** Build `RetroCard.tsx` (`bg-retro-white border-2 border-retro-black shadow-[4px_4px_0px_#211951]`).
-- [ ] **4.2** Build `RetroButton.tsx` with `primary` (`#15F5BA`), `secondary` (`#836FFF`), `neutral` (`#F0F3FF`), and `danger` (`#211951`) solid variants plus `:active` shadow press animation.
-- [ ] **4.3** Build `RetroBadge.tsx` with solid-fill status variants (`LUNAS`, `BELUM BAYAR`, `POTONG DEPOSIT`, `DIBEBASKAN`) and `2px solid #211951` borders.
-- [ ] **4.4** Build `RetroInput.tsx` and `RetroSelect.tsx` enforcing `#211951` borders and `#F0F3FF` backgrounds.
-- [ ] **4.5** Build `RetroBottomSheet.tsx` for mobile-friendly drawers with `#211951` top border and solid header bar.
-- [ ] **4.6** Build `AppShell.tsx` containing the `#836FFF` top header bar (with offline status indicator) and fixed 4-tab bottom navigation bar.
+- [x] **4.1** Build `RetroCard.tsx` (`bg-retro-white border-2 border-retro-black shadow-[4px_4px_0px_#211951]`).
+- [x] **4.2** Build `RetroButton.tsx` with `primary` (`#15F5BA`), `secondary` (`#836FFF`), `neutral` (`#F0F3FF`), and `danger` (`#211951`) solid variants plus `:active` shadow press animation.
+- [x] **4.3** Build `RetroBadge.tsx` with solid-fill status variants (`LUNAS`, `BELUM BAYAR`, `POTONG DEPOSIT`, `DIBEBASKAN`) and `2px solid #211951` borders.
+- [x] **4.4** Build `RetroInput.tsx` and `RetroSelect.tsx` enforcing `#211951` borders and `#F0F3FF` backgrounds.
+- [x] **4.5** Build `RetroBottomSheet.tsx` for mobile-friendly drawers with `#211951` top border and solid header bar.
+- [x] **4.6** Build `AppShell.tsx` containing the `#836FFF` top header bar (with offline status indicator) and fixed 4-tab bottom navigation bar.
 
 ---
 
