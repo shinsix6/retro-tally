@@ -17,9 +17,9 @@
 ---
 
 ## Phase 2: Database Layer (`Dexie.js`) & Seed Configuration
-- [ ] **2.1** Define TypeScript interfaces in `src/types/models.ts` (`Member`, `BillingPeriod`, `PaymentRecord`, `AppSetting`, `BackupPayload`).
-- [ ] **2.2** Create `KosWifiDB` class and `db.version(1).stores(...)` in `src/db/database.ts` with indexes on `members`, `billing_periods`, `payment_records`, and `settings`.
-- [ ] **2.3** Create `src/db/seed.ts` to populate default `settings` (`kos_name`, `default_bill`, `rounding_step`, `payment_account`) on first launch without overwriting existing user values.
+- [x] **2.1** Define TypeScript interfaces in `src/types/models.ts` (`Member`, `BillingPeriod`, `PaymentRecord`, `AppSetting`, `BackupPayload`).
+- [x] **2.2** Create `KosWifiDB` class and `db.version(1).stores(...)` in `src/db/database.ts` with indexes on `members`, `billing_periods`, `payment_records`, and `settings`.
+- [x] **2.3** Create `src/db/seed.ts` to populate default `settings` (`kos_name`, `default_bill`, `rounding_step`, `payment_account`) on first launch without overwriting existing user values.
 
 ---
 

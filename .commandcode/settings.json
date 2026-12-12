@@ -21,7 +21,14 @@
       "Shell(node -e const s=require('fs').readFileSync('dist/sw.js','utf8'); const m=s.match(/precacheAndRoute\\(\\[(.*?)\\]/s); console.log(m?m[1].split('},').filter(x=>x.includes('url')).map(x=>x.match(/\"url\":\"([^\"]+)\"/)[1]).join('\\n'):'none'))",
       "Shell(sed:*)",
       "Shell(node -e  const get = async (p) => { const r = await fetch(\"http://localhost:4173\"+p); return {path:p, status:r.status, type:r.headers.get(\"content-type\"), len:(await r.arrayBuffer()).byteLength}; }; (async()=>{ for (const p of [\"/\",\"/manifest.webmanifest\",\"/sw.js\",\"/registerSW.js\",\"/pwa-192x192.png\",\"/favicon.svg\"]) { try { console.log(await get(p)); } catch(e){ console.log(p, \"ERROR\", e.message); } } })() )",
-      "Shell(agent-browser:*)"
+      "Shell(agent-browser:*)",
+      "Shell(for b in google-chrome google-chrome-stable chromium chromium-browser firefox; do command -v $b && $b --version 2>/dev/null; done; echo \"---\"; ls ~/.cache/ms-playwright 2>/dev/null || true)",
+      "Shell(sleep:*)",
+      "Shell(curl -s -o /dev/null -w %{http_code}\\n http://localhost:5199/dbcheck.html)",
+      "Shell(firefox:*)",
+      "Shell(mkdir:*)",
+      "Shell(cd /tmp/commandcode-1000/-home-shinsix6-Projects-Small-Project-wifi-management-app/97a44391-058a-4ae1-972f-8158ac82d24b/scratchpad && rm -f dbcheck.png && firefox --headless --no-remote --profile \"$PWD/ffprofile\" --screenshot \"$PWD/dbcheck.png\" http://localhost:5199/dbcheck.html 2>/dev/null; ls -la dbcheck.png)",
+      "Shell(node -e ' const http = require(\"http\") http.createServer((req, res) => { console.log(decodeURIComponent(req.url.slice(\"/log?\".length))) res.writeHead(200, { \"Access-Control-Allow-Origin\": \"*\" }) res.end(\"ok\") }).listen(5200, () => console.log(\"listener ready\")) ')"
     ],
     "deny": [],
     "defaultMode": "default"

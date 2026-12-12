@@ -8,11 +8,21 @@ import '@fontsource/jetbrains-mono/latin-700.css'
 import './index.css'
 import App from './App.tsx'
 import { initStoragePersistence } from './db/storagePersist.ts'
+import { seedDefaultSettings } from './db/seed.ts'
 
-void initStoragePersistence()
+async function bootstrap() {
+  await initStoragePersistence()
+  await seedDefaultSettings()
+}
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+void bootstrap()
+  .catch((error: unknown) => {
+    console.error('Failed to initialize the local database.', error)
+  })
+  .finally(() => {
+    createRoot(document.getElementById('root')!).render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    )
+  })
